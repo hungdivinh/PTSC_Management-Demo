@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Chấm điểm KPI · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  .person-nav {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-sm);
+    background: var(--bg-surface);
+    margin-right: var(--space-2);
+    height: 36px;
+  }
+
+  .review-head {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    padding: var(--space-5) var(--space-6);
+    margin-bottom: var(--space-4);
+    box-shadow: var(--shadow-sm);
+  }
+  .review-head .row1 {
+    display: flex; align-items: center; gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  .review-head .who-meta { flex: 1; min-width: 0; }
+  .review-head .who-name {
+    font-family: var(--font-display);
+    font-size: var(--fs-24);
+    font-weight: var(--fw-semibold);
+    color: var(--fg-strong);
+    line-height: 1.1;
+  }
+  .review-head .who-sub {
+    color: var(--fg-muted); font-size: var(--fs-14); margin-top: 4px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--border-default);
+    margin-bottom: var(--space-5);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 12px var(--space-4);
+    border: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: var(--fs-14);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+    transition: color var(--dur-fast);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--fg-default); }
+  .tab.is-active {
+    color: var(--ptsc-navy-700);
+    border-bottom-color: var(--ptsc-navy-700);
+    font-weight: var(--fw-semibold);
+  }
+  .tab .badge {
+    background: var(--n-150);
+    color: var(--n-700);
+    padding: 1px 6px;
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    margin-left: 6px;
+    font-weight: var(--fw-semibold);
+  }
+  .tab.is-active .badge { background: var(--ptsc-cyan-100); color: var(--ptsc-navy-700); }
+
+  /* TC1 layout */
+  .m3-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .m3-grid > * { min-width: 0; }
+  @media (max-width: 1280px) { .m3-grid { grid-template-columns: 1fr; } }
+
+  /* Compact TC1 table */
+  .tc1-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-13);
+  }
+  .tc1-table thead th {
+    text-align: left;
+    background: var(--n-50);
+    color: var(--fg-muted);
+    font-weight: var(--fw-semibold);
+    padding: 10px var(--space-3);
+    border-bottom: 1px solid var(--border-default);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tc1-table tbody td {
+    padding: 8px var(--space-3);
+    border-bottom: 1px solid var(--border-default);
+    vertical-align: middle;
+  }
+  .tc1-table tbody tr:last-child td { border-bottom: 0; }
+  .tc1-table .input, .tc1-table .select {
+    height: 30px;
+    font-size: 12px;
+    padding: 0 8px;
+    min-width: 90px;
+  }
+  .tc1-table .input.tnum { min-width: 64px; }
+  .tc1-table .select { padding-right: 22px; min-width: 110px; }
+  .tc1-table td:nth-child(4),
+  .tc1-table td:nth-child(5),
+  .tc1-table td:nth-child(8),
+  .tc1-table td:nth-child(9) { white-space: nowrap; }
+  .group-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: var(--r-xs);
+    font-size: 11px;
+    font-weight: var(--fw-semibold);
+  }
+  .group-project { background: #DBEAFE; color: #1E3A8A; }
+  .group-bidding { background: #FCE7F3; color: #9D174D; }
+  .group-support { background: #E0E7FF; color: #3730A3; }
+
+  /* Computed panel (right side) */
+  .computed {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--space-4));
+  }
+  .computed-head {
+    background: var(--ptsc-navy-900);
+    color: var(--dark-fg-strong);
+    padding: var(--space-4) var(--space-5);
+  }
+  .computed-head .title {
+    font-size: var(--fs-14);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-snug);
+    margin-bottom: 4px;
+  }
+  .computed-head .sub { font-size: 12px; color: var(--dark-fg-muted); }
+  .computed-body { padding: var(--space-5); }
+  .computed-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-default);
+    font-size: var(--fs-13);
+  }
+  .computed-row:last-child { border-bottom: 0; }
+  .computed-row .label { color: var(--fg-muted); }
+  .computed-row .val { font-weight: var(--fw-semibold); color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+
+  .final-score {
+    background: linear-gradient(135deg, var(--ptsc-navy-700), var(--ptsc-navy-600));
+    color: #fff;
+    border-radius: var(--r-md);
+    padding: var(--space-5);
+    margin-top: var(--space-4);
+    text-align: center;
+  }
+  .final-score .l {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+    color: var(--ptsc-cyan-200);
+    font-weight: var(--fw-semibold);
+  }
+  .final-score .v {
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: 56px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    margin: var(--space-3) 0;
+    letter-spacing: var(--tracking-tight);
+  }
+  .final-score .ceiling {
+    font-size: 12px;
+    color: var(--ptsc-cyan-200);
+    margin-top: var(--space-2);
+  }
+
+  /* TC 2–10 sliders */
+  .criterion {
+    padding: var(--space-5) 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .criterion:last-child { border-bottom: 0; }
+  .criterion-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: var(--space-3);
+    gap: var(--space-3);
+  }
+  .criterion-title {
+    font-size: var(--fs-15);
+    font-weight: var(--fw-semibold);
+    color: var(--fg-strong);
+  }
+  .criterion-meta { color: var(--fg-muted); font-size: var(--fs-12); margin-top: 2px;}
+  .ai-suggest {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    font-weight: var(--fw-semibold);
+  }
+  .ai-suggest svg { width: 12px; height: 12px;}
+  .ai-suggest-warn { background: var(--status-warn-bg, #FEF3C7); color: var(--status-warn-fg, #92400E); }
+
+  .crit-row {
+    display: grid;
+    grid-template-columns: 1fr 60px 110px;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .crit-score {
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-24);
+    color: var(--fg-strong);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .crit-note {
+    grid-column: 1 / -1;
+    margin-top: var(--space-3);
+  }
+
+  /* Summary block */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-3);
+  }
+  .summary-tile {
+    background: var(--bg-sunken);
+    border-radius: var(--r-sm);
+    padding: var(--space-3);
+    text-align: center;
+  }
+  .summary-tile .l { font-size: 10px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); font-weight:var(--fw-semibold);}
+  .summary-tile .v {
+    font-family: var(--font-display);
+    font-size: var(--fs-20);
+    font-weight: var(--fw-bold);
+    color: var(--fg-strong);
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <a href="cham-diem-kpi.html" class="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Quay lại
+      </a>
+      <h1 class="page-title">Chấm điểm KPI</h1>
+      <p class="page-sub">Kỳ đánh giá tháng 05/2026 · Hạn submit: 02/06/2026</p>
+    </div>
+    <div class="page-actions">
+      <div class="person-nav">
+        <button class="btn btn-ghost btn-sm" title="Người trước (Lê Văn Dư)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="muted t-body-sm">3 / 15</span>
+        <button class="btn btn-ghost btn-sm" title="Người tiếp theo (Nguyễn Thị Ngọc Linh)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <button class="btn btn-secondary">Lưu nháp</button>
+      <button class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        Gửi đánh giá
+      </button>
+    </div>
+  </div>
+
+  <!-- Review subject head -->
+  <div class="review-head">
+    <div class="row1">
+      <div class="avatar avatar-xl avatar-c1">TT</div>
+      <div class="who-meta">
+        <div class="who-name">Mai Tuấn Hiệp <span class="muted" style="font-weight:400; font-size: var(--fs-14)">· POS001211</span></div>
+        <div class="who-sub">Kỹ sư Thiết kế · Tổ Thiết Kế (Phòng XLHH) · Cấp bậc: Chuyên viên</div>
+      </div>
+      <div class="col" style="align-items:flex-end; gap:6px">
+        <div class="muted t-body-sm">Người đánh giá</div>
+        <div class="row gap-2">
+          <div class="avatar avatar-sm avatar-c5">NA</div>
+          <span class="strong t-body-sm">Phạm Tuấn Anh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stepper -->
+    <div class="stepper">
+      <span class="step is-done"><span class="step-dot">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg>
+      </span>Nháp</span>
+      <span class="step-connector"></span>
+      <span class="step is-current"><span class="step-dot">2</span>Đang đánh giá</span>
+      <span class="step-connector"></span>
+      <span class="step"><span class="step-dot">3</span>Phúc tra <span class="muted t-body-sm">(hạn 2 ngày)</span></span>
+      <span class="step-connector"></span>
+      <span class="step"><span class="step-dot">4</span>Chốt</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab is-active">TC1 — Hoàn thành công việc <span class="badge">w 6</span></button>
+    <button class="tab">TC2 — Chấp hành nội quy<span class="badge">w 1.5</span></button>
+    <button class="tab">TC3 — Làm việc độc lập<span class="badge">w 0.5</span></button>
+    <button class="tab">TC4 — Làm việc nhóm<span class="badge">w 0.5</span></button>
+    <button class="tab">TC5 — Nhận điều động<span class="badge">w 0.5</span></button>
+    <button class="tab">TC6 — Gắn bó lâu dài<span class="badge">w 0.5</span></button>
+    <button class="tab">TC7 — Tham gia đào tạo<span class="badge">w 0.5</span></button>
+    <button class="tab">TC8 — Tổ chức đào tạo<span class="badge">w 1</span></button>
+    <button class="tab">Tổng hợp</button>
+  </div>
+
+  <div class="m3-grid">
+    <!-- LEFT: TC1 work-package table + TC 2-10 sliders sample -->
+    <div class="col gap-4">
+      <div class="card" style="padding:0; overflow:hidden">
+        <div class="card-header" style="padding: var(--space-5) var(--space-6); margin: 0; border-bottom: 1px solid var(--border-default)">
+          <div>
+            <div class="card-title">TC1 — Đầu việc trong kỳ</div>
+            <div class="card-sub">Trọng số 6 · Công thức: 0,6 × %HT + 0,25 × Tiến độ + 0,15 × Chất lượng</div>
+          </div>
+          <button class="btn btn-secondary btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Thêm đầu việc
+          </button>
+        </div>
+
+        <div style="overflow-x:auto">
+          <table class="tc1-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th style="min-width:240px">Đầu việc</th>
+                <th>Dự án</th>
+                <th>Nhóm</th>
+                <th>Quy mô</th>
+                <th>% Phụ trách</th>
+                <th>% HT</th>
+                <th>Tiến độ</th>
+                <th>Chất lượng</th>
+                <th>Điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="muted tnum">1</td>
+                <td><div class="strong">P&amp;ID gói C-3 cụm CDU — IFR</div><div class="muted">36h spent · 30h est</div></td>
+                <td><span class="tnum">EPC-CDU</span></td>
+                <td><span class="group-tag group-project">Project</span></td>
+                <td><select class="select"><option>Lớn</option><option>Vừa</option><option>Nhỏ</option></select></td>
+                <td><input class="input tnum" value="100" style="text-align:right"/></td>
+                <td><input class="input tnum" value="100" style="text-align:right"/></td>
+                <td><select class="select"><option>Đúng hạn</option><option>Trễ ≤3d</option><option>Trễ 3–7d</option><option>Trễ &gt;7d</option></select></td>
+                <td><select class="select"><option>Đạt ngay</option><option>Lỗi nhẹ</option><option>Sửa đáng kể</option><option>Làm lại</option></select></td>
+                <td class="tnum strong" style="text-align:right">10,0</td>
+              </tr>
+              <tr>
+                <td class="muted tnum">2</td>
+                <td><div class="strong">Equipment datasheet P-1201 A/B</div><div class="muted">14h spent · 8h est</div></td>
+                <td><span class="tnum">EPC-CDU</span></td>
+                <td><span class="group-tag group-project">Project</span></td>
+                <td><select class="select"><option>Vừa</option><option>Lớn</option><option>Nhỏ</option></select></td>
+                <td><input class="input tnum" value="100" style="text-align:right"/></td>
+                <td><input class="input tnum" value="95" style="text-align:right"/></td>
+                <td><select class="select"><option>Trễ ≤3d</option><option>Đúng hạn</option><option>Trễ 3–7d</option></select></td>
+                <td><select class="select"><option>Đạt ngay</option><option>Lỗi nhẹ</option></select></td>
+                <td class="tnum strong" style="text-align:right">9,1</td>
+              </tr>
+              <tr>
+                <td class="muted tnum">3</td>
+                <td><div class="strong">H&amp;M balance — case nóng/lạnh</div><div class="muted">8h spent · 8h est</div></td>
+                <td><span class="tnum">TNHA</span></td>
+                <td><span class="group-tag group-project">Project</span></td>
+                <td><select class="select"><option>Vừa</option></select></td>
+                <td><input class="input tnum" value="100" style="text-align:right"/></td>
+                <td><input class="input tnum" value="100" style="text-align:right"/></td>
+                <td><select class="select"><option>Đúng hạn</option></select></td>
+                <td><select class="select"><option>Đạt ngay</option></select></td>
+                <td class="tnum strong" style="text-align:right">10,0</td>
+              </tr>
+              <tr>
+                <td class="muted tnum">4</td>
+                <td><div class="strong">Báo giá tư vấn FEED — slide kick-off</div><div class="muted">5h spent · 4h est</div></td>
+                <td><span class="tnum">VP-Bidding</span></td>
+                <td><span class="group-tag group-bidding">Bidding</span></td>
+                <td><select class="select"><option>Nhỏ</option></select></td>
+                <td><input class="input tnum" value="80" style="text-align:right"/></td>
+                <td><input class="input tnum" value="90" style="text-align:right"/></td>
+                <td><select class="select"><option>Đúng hạn</option></select></td>
+                <td><select class="select"><option>Lỗi nhẹ</option></select></td>
+                <td class="tnum strong" style="text-align:right">8,7</td>
+              </tr>
+              <tr>
+                <td class="muted tnum">5</td>
+                <td><div class="strong">Soát xét HAZID register Q2</div><div class="muted">3h spent · 2h est</div></td>
+                <td><span class="tnum">EPC-CDU</span></td>
+                <td><span class="group-tag group-support">Support</span></td>
+                <td><select class="select"><option>Nhỏ</option></select></td>
+                <td><input class="input tnum" value="50" style="text-align:right"/></td>
+                <td><input class="input tnum" value="80" style="text-align:right"/></td>
+                <td><select class="select"><option>Đúng hạn</option></select></td>
+                <td><select class="select"><option>Đạt ngay</option></select></td>
+                <td class="tnum strong" style="text-align:right">9,3</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TC2-8 manual / semi-auto criteria -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">TC2 → TC8 — Đánh giá tay &amp; bán tự động</div>
+            <div class="card-sub">Mỗi tiêu chí 0–10. TC2 nhập từ file chấm công, TC3 gợi ý từ dữ liệu công việc, TC6 tính theo thâm niên.</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-head">
+            <div>
+              <div class="criterion-title">TC2 — Chấp hành nội quy, quy chế, quy định của Công ty</div>
+              <div class="criterion-meta">Trọng số 1,5 · Import file chấm công (quy tắc bổ sung sau)</div>
+            </div>
+            <span class="ai-suggest ai-suggest-warn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 18H2z"/><path d="M12 9v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+              Manual / Import chấm công
+            </span>
+          </div>
+          <div class="crit-row">
+            <input type="range" min="0" max="10" step="0.1" value="9.0" class="slider" data-crit="tc2"/>
+            <div class="crit-score" data-crit-out="tc2">9,0</div>
+            <span class="pill pill-rating-excellent" data-crit-rating="tc2"><span class="dot"></span>Xuất sắc</span>
+            <textarea class="textarea crit-note" placeholder="Ghi chú (tùy chọn)">Chưa nhập file chấm công kỳ T5 — điểm tạm theo kỳ trước.</textarea>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-head">
+            <div>
+              <div class="criterion-title">TC3 — Khả năng làm việc độc lập, làm việc cường độ cao</div>
+              <div class="criterion-meta">Trọng số 0,5 · Suy từ giờ công vs năng lực</div>
+            </div>
+            <span class="ai-suggest">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+              Bán tự động · có thể chỉnh
+            </span>
+          </div>
+          <div class="crit-row">
+            <input type="range" min="0" max="10" step="0.1" value="9.2" class="slider" data-crit="tc3"/>
+            <div class="crit-score" data-crit-out="tc3">9,2</div>
+            <span class="pill pill-rating-excellent" data-crit-rating="tc3"><span class="dot"></span>Xuất sắc</span>
+            <textarea class="textarea crit-note" placeholder="Ghi chú (tùy chọn)">128% tải trung bình kỳ — duy trì chất lượng.</textarea>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-head">
+            <div>
+              <div class="criterion-title">TC4 — Quản lý nhóm, làm việc nhóm; hợp tác, phối hợp, chủ động, sáng tạo</div>
+              <div class="criterion-meta">Trọng số 0,5 · Đánh giá tay</div>
+            </div>
+          </div>
+          <div class="crit-row">
+            <input type="range" min="0" max="10" step="0.1" value="9.0" class="slider" data-crit="tc4"/>
+            <div class="crit-score" data-crit-out="tc4">9,0</div>
+            <span class="pill pill-rating-excellent" data-crit-rating="tc4"><span class="dot"></span>Xuất sắc</span>
+            <textarea class="textarea crit-note" placeholder="Ghi chú (tùy chọn)">Đề xuất template H&amp;M balance dùng chung cho toàn phòng — đã được áp dụng.</textarea>
+          </div>
+        </div>
+
+        <div style="text-align:center; padding-top: var(--space-3)">
+          <button class="btn btn-ghost btn-sm">Xem TC5 → TC8 (4 tiêu chí khác)</button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tổng hợp đánh giá</div>
+            <div class="card-sub">Tổng Y = Σ (Điểm TC × Trọng số) / Σ trọng số</div>
+          </div>
+        </div>
+        <div class="summary-grid mb-4">
+          <div class="summary-tile"><div class="l">TC1 × 6</div><div class="v">9,5</div></div>
+          <div class="summary-tile"><div class="l">TC2 × 1,5</div><div class="v">9,0</div></div>
+          <div class="summary-tile"><div class="l">TC3 × 0,5</div><div class="v">9,2</div></div>
+          <div class="summary-tile"><div class="l">TC4 × 0,5</div><div class="v">9,0</div></div>
+          <div class="summary-tile"><div class="l">TC5 × 0,5</div><div class="v">8,5</div></div>
+          <div class="summary-tile"><div class="l">TC6 × 0,5</div><div class="v">10,0</div></div>
+          <div class="summary-tile"><div class="l">TC7 × 0,5</div><div class="v">8,0</div></div>
+          <div class="summary-tile"><div class="l">TC8 × 1</div><div class="v">8,5</div></div>
+        </div>
+        <div class="divider" style="margin: var(--space-3) 0"></div>
+        <div class="row-spread">
+          <div>
+            <div class="muted t-body-sm">TỔNG Y · Σ trọng số = 11</div>
+            <div class="row gap-3" style="align-items:baseline">
+              <div class="t-display tnum">9,21</div>
+              <span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span>
+            </div>
+            <div class="muted t-body-sm mt-2">Hệ số KPI: 1,10 · Trần cấp bậc (Chuyên viên chính): 8,60</div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted t-body-sm">Điểm chốt sau trần</div>
+            <div class="t-display tnum" style="color: var(--ptsc-navy-700)">8,60</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: TC1 computed -->
+    <aside class="computed">
+      <div class="computed-head">
+        <div class="title">TC1 — Tự tính (Computed)</div>
+        <div class="sub">Cập nhật theo realtime khi sửa bảng đầu việc</div>
+      </div>
+      <div class="computed-body">
+        <div class="computed-row"><span class="label">Số đầu việc</span><span class="val">5</span></div>
+        <div class="computed-row"><span class="label">Tổng workload</span><span class="val">66h</span></div>
+        <div class="computed-row"><span class="label">Baseline theo vai trò</span><span class="val">56h</span></div>
+        <div class="computed-row"><span class="label">Hệ số cấp bậc (CVC)</span><span class="val">1,10</span></div>
+        <div class="computed-row"><span class="label">Workload chuẩn</span><span class="val">61,6h</span></div>
+        <div class="computed-row">
+          <span class="label">% Tải</span>
+          <span class="val"><span class="pill pill-ok" style="margin-right:6px"><span class="dot"></span>107%</span></span>
+        </div>
+        <div class="divider" style="margin: var(--space-3) 0"></div>
+        <div class="computed-row"><span class="label">Điểm TC1 gốc</span><span class="val">9,45</span></div>
+        <div class="computed-row"><span class="label">Trần cấp bậc</span><span class="val">8,60</span></div>
+        <div class="computed-row"><span class="label">Trần workload</span><span class="val">9,50</span></div>
+        <div class="computed-row"><span class="label">Trần TĐ / CL</span><span class="val">9,70</span></div>
+
+        <div class="final-score">
+          <div class="l">Điểm chốt TC1</div>
+          <div class="v">8,60</div>
+          <span class="pill pill-rating-good" style="background:rgba(255,255,255,0.15); color:#fff"><span class="dot" style="background:#fff"></span>Tốt</span>
+          <div class="ceiling">= MIN(9,45 · 8,60 · 9,50 · 9,70)</div>
+        </div>
+
+        <div class="row gap-2 mt-4 t-body-sm" style="padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--r-sm)">
+          <svg style="color:var(--fg-muted); flex-shrink:0; margin-top:2px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01"/><path d="M11 12h1v4h1"/></svg>
+          <div class="muted">Click vào bất kỳ con điểm nào để xem công thức gốc và dữ liệu nguồn.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</template>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  if (!guardPage('cham-diem-kpi')) throw new Error('redirect');
+  mountShell({ active: 'cham-diem-kpi', crumbs: ['Hiệu suất · KPI', '<a href="cham-diem-kpi.html">Chấm điểm KPI</a>', 'Mai Tuấn Hiệp — T5/2026'] });
+
+  document.querySelectorAll('input[type=range].slider').forEach(s => {
+    s.addEventListener('input', () => {
+      const v = parseFloat(s.value);
+      const id = s.dataset.crit;
+      const out = document.querySelector('[data-crit-out="'+id+'"]');
+      const rating = document.querySelector('[data-crit-rating="'+id+'"]');
+      if (out) out.textContent = v.toFixed(1).replace('.', ',');
+      if (rating) {
+        const { label, cls } = kpiRating(v * 10);
+        rating.className = 'pill ' + cls;
+        rating.innerHTML = '<span class="dot"></span>' + label;
+      }
+    });
+  });
+
+  // Tabs (cosmetic)
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('is-active'));
+      t.classList.add('is-active');
+    });
+  });
+</script>
+</body>
+</html>

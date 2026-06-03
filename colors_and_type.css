@@ -1,0 +1,270 @@
+/* ============================================================================
+   PTSC POS — Foundations: Color, Type, Spacing
+   ----------------------------------------------------------------------------
+   Brand: PTSC (PetroVietnam Technical Services Corporation)
+   Product: POS — Performance & Operations System
+            Quản lý Khối lượng công việc & Chấm điểm KPI
+
+   Brand palette is derived from PTSC's corporate identity (navy + red accent)
+   as applied to the OpenProject fork in `app/views/custom_styles/_inline_css.erb`
+   (see HANDOFF.md). Status traffic-light colors follow the brief in Section 3:
+   ĐỎ (overload) / VÀNG (warning) / XANH (healthy).
+   ============================================================================ */
+
+:root {
+  /* ─── Brand: PTSC corporate ─────────────────────────────────────────────── */
+  --ptsc-navy-900:       #0F1E48;   /* Dark navy — sidebar bg, login deep field */
+  --ptsc-navy-800:       #182B5F;
+  --ptsc-navy-700:       #24397A;   /* PRIMARY — header, primary buttons, brand */
+  --ptsc-navy-600:       #2F4A99;
+  --ptsc-navy-500:       #3E5FB8;
+  --ptsc-blue-500:       #5B8FE8;   /* Accent — links, focus, accent fills */
+  --ptsc-blue-400:       #7BA6EE;
+  --ptsc-blue-300:       #A6C2F3;
+  --ptsc-cyan-200:       #CAEEFB;   /* Soft accent — glow, focus ring, hero wash */
+  --ptsc-cyan-100:       #E4F6FD;
+  --ptsc-red-600:        #C8312A;   /* PTSC red accent — secondary brand mark */
+  --ptsc-red-500:        #E64545;
+
+  /* ─── Neutrals ──────────────────────────────────────────────────────────── */
+  --n-0:    #FFFFFF;
+  --n-50:   #F7F9FC;   /* page bg, surface lift                                 */
+  --n-100:  #EEF2F8;   /* body bg (matches HANDOFF Phase-9 override)            */
+  --n-150:  #E3E9F2;
+  --n-200:  #D5DDEB;   /* hairline borders                                      */
+  --n-300:  #B8C3D6;
+  --n-400:  #93A1B8;   /* disabled fg, placeholder                              */
+  --n-500:  #6B7A93;   /* secondary text                                        */
+  --n-600:  #4D5B73;
+  --n-700:  #34405A;   /* primary text                                          */
+  --n-800:  #1F2840;
+  --n-900:  #0C1226;   /* headings on light, deep field on dark                 */
+
+  /* ─── Status / Traffic-light (workload) ─────────────────────────────────── */
+  --status-ok:           #16A34A;   /* XANH — 70–100% healthy                   */
+  --status-ok-bg:        #DCFCE7;
+  --status-ok-fg:        #14532D;
+  --status-warn:         #F59E0B;   /* VÀNG/CAM — 100–110% or <80% caution      */
+  --status-warn-bg:      #FEF3C7;
+  --status-warn-fg:      #78350F;
+  --status-over:         #EF4444;   /* ĐỎ — >110% overload                      */
+  --status-over-bg:      #FEE2E2;
+  --status-over-fg:      #7F1D1D;
+  --status-info:         #0EA5E9;
+  --status-info-bg:      #E0F2FE;
+  --status-info-fg:      #0C4A6E;
+
+  /* ─── KPI rating tiers (Xếp loại) ───────────────────────────────────────── */
+  --rating-excellent:    #166534;   /* Xuất sắc ≥90                             */
+  --rating-good:         #2563EB;   /* Tốt 80–90                                */
+  --rating-fair:         #F59E0B;   /* Khá 70–80                                */
+  --rating-needs:        #EA580C;   /* Cần cải thiện 60–70                      */
+  --rating-poor:         #DC2626;   /* Yếu <60                                  */
+
+  /* ─── Semantic surface tokens (light theme — data screens) ──────────────── */
+  --bg-page:      var(--n-100);
+  --bg-surface:   var(--n-0);
+  --bg-sunken:    var(--n-50);
+  --bg-raised:    var(--n-0);
+  --bg-hover:     rgba(36, 57, 122, 0.04);
+  --bg-active:    rgba(36, 57, 122, 0.08);
+
+  --fg-strong:    var(--n-900);     /* headings, big numbers                    */
+  --fg-default:   var(--n-700);     /* body, table cells                        */
+  --fg-muted:     var(--n-500);     /* labels, secondary info                   */
+  --fg-subtle:    var(--n-400);     /* hints, placeholders                      */
+  --fg-on-brand:  var(--n-0);       /* text on navy                             */
+  --fg-link:      var(--ptsc-blue-500);
+
+  --border-default: var(--n-200);
+  --border-strong:  var(--n-300);
+  --border-brand:   var(--ptsc-navy-700);
+
+  /* ─── Dark surface tokens (login screen, hero overlays) ─────────────────── */
+  --dark-bg:           #050A1F;
+  --dark-bg-elev:      #0B1430;
+  --dark-fg-strong:    #F1F5FF;
+  --dark-fg-default:   #C9D4EE;
+  --dark-fg-muted:     #6C7AA0;
+  --dark-border:       rgba(91, 143, 232, 0.18);
+  --dark-glow:         rgba(202, 238, 251, 0.35);
+
+  /* ─── Typography ─────────────────────────────────────────────────────────
+     Be Vietnam Pro: designed for Vietnamese, professional, broad weight range.
+     JetBrains Mono: code & tabular numerals for KPI scores.
+     Substitution note: if the user supplies a proprietary PTSC corporate
+     typeface, replace `--font-display`/`--font-body` and keep the rest.       */
+  --font-display: "Times New Roman", Times, Baskerville, Georgia, serif;
+  --font-body:    "Times New Roman", Times, Baskerville, Georgia, serif;
+  --font-mono:    "JetBrains Mono", "SF Mono", Consolas, monospace;
+
+  /* Type scale — 1.200 minor third (calm, data-dense friendly) */
+  --fs-12: 0.75rem;   /* 12px — micro labels, badges                            */
+  --fs-13: 0.8125rem; /* 13px — table dense, secondary                          */
+  --fs-14: 0.875rem;  /* 14px — body small                                      */
+  --fs-16: 1rem;      /* 16px — body                                            */
+  --fs-18: 1.125rem;  /* 18px — body large, card titles                         */
+  --fs-20: 1.25rem;   /* 20px — section headings                                */
+  --fs-24: 1.5rem;    /* 24px — H3                                              */
+  --fs-30: 1.875rem;  /* 30px — H2                                              */
+  --fs-36: 2.25rem;   /* 36px — H1                                              */
+  --fs-48: 3rem;      /* 48px — hero stat                                       */
+  --fs-60: 3.75rem;   /* 60px — KPI score display                               */
+  --fs-72: 4.5rem;    /* 72px — login hero                                      */
+
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-semibold: 600;
+  --fw-bold:    700;
+
+  --lh-tight: 1.15;
+  --lh-snug:  1.3;
+  --lh-base:  1.5;
+  --lh-loose: 1.7;
+
+  --tracking-tight: -0.02em;
+  --tracking-snug:  -0.01em;
+  --tracking-wide:  0.04em;
+  --tracking-caps:  0.08em;
+
+  /* ─── Spacing scale (4px base) ──────────────────────────────────────────── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ─── Radii ─────────────────────────────────────────────────────────────── */
+  --r-xs:   4px;
+  --r-sm:   6px;
+  --r-md:   8px;     /* default card / input                                    */
+  --r-lg:   12px;    /* large card, modal                                       */
+  --r-xl:   16px;
+  --r-2xl:  20px;
+  --r-pill: 999px;
+
+  /* ─── Shadows ───────────────────────────────────────────────────────────── */
+  --shadow-xs:  0 1px 2px rgba(15, 30, 72, 0.05);
+  --shadow-sm:  0 1px 3px rgba(15, 30, 72, 0.06), 0 1px 2px rgba(15, 30, 72, 0.04);
+  --shadow-md:  0 4px 10px -2px rgba(15, 30, 72, 0.08), 0 2px 4px -1px rgba(15, 30, 72, 0.04);
+  --shadow-lg:  0 12px 24px -6px rgba(15, 30, 72, 0.12), 0 4px 8px -2px rgba(15, 30, 72, 0.06);
+  --shadow-xl:  0 24px 48px -12px rgba(15, 30, 72, 0.18);
+  --shadow-glow: 0 0 0 4px rgba(91, 143, 232, 0.18);
+  --shadow-cyan-glow: 0 0 32px rgba(202, 238, 251, 0.45);
+
+  /* ─── Motion ────────────────────────────────────────────────────────────── */
+  --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast:   150ms;
+  --dur-base:   220ms;
+  --dur-slow:   320ms;
+
+  /* ─── Layout ────────────────────────────────────────────────────────────── */
+  --sidebar-w:  260px;
+  --topbar-h:   64px;
+  --content-max: 1440px;
+}
+
+/* ============================================================================
+   Semantic typographic styles
+   Use these classes on real elements — keep them mapped to tokens so any
+   global font swap propagates everywhere.
+   ============================================================================ */
+.t-display {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-48);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-strong);
+}
+.t-h1 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-30);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-snug);
+  color: var(--fg-strong);
+}
+.t-h2 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-24);
+  line-height: var(--lh-snug);
+  color: var(--fg-strong);
+}
+.t-h3 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-20);
+  line-height: var(--lh-snug);
+  color: var(--fg-strong);
+}
+.t-body-lg {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-18);
+  line-height: var(--lh-base);
+  color: var(--fg-default);
+}
+.t-body {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-16);
+  line-height: var(--lh-base);
+  color: var(--fg-default);
+}
+.t-body-sm {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-14);
+  line-height: var(--lh-base);
+  color: var(--fg-default);
+}
+.t-label {
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-13);
+  line-height: var(--lh-snug);
+  color: var(--fg-muted);
+}
+.t-overline {
+  font-family: var(--font-body);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-12);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.t-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.t-score {
+  /* Big KPI score — tabular nums, mono-like tightness on a sans face */
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-60);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-strong);
+}
+
+/* Accessibility — honor reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Workload cá nhân · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  /* M1 specific layout */
+  .m1-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1100px) { .m1-grid { grid-template-columns: 1fr; } }
+
+  .hero-welcome {
+    background: linear-gradient(135deg, var(--ptsc-navy-700) 0%, var(--ptsc-navy-600) 60%, var(--ptsc-blue-500) 110%);
+    color: #fff;
+    border-radius: var(--r-lg);
+    padding: var(--space-8);
+    border: 0;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-welcome::after {
+    content: '';
+    position: absolute;
+    right: -80px; bottom: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(202, 238, 251, 0.20), transparent 60%);
+    pointer-events: none;
+  }
+  .hero-welcome .eyebrow {
+    font-size: var(--fs-12); letter-spacing: var(--tracking-caps);
+    text-transform: uppercase; color: var(--ptsc-cyan-200);
+    font-weight: var(--fw-semibold);
+  }
+  .hero-welcome .greet {
+    font-family: var(--font-display);
+    font-size: var(--fs-30);
+    font-weight: var(--fw-bold);
+    line-height: 1.1;
+    margin: 6px 0 var(--space-2) 0;
+    letter-spacing: var(--tracking-snug);
+  }
+  .hero-welcome .summary {
+    color: rgba(255,255,255,0.85);
+    font-size: var(--fs-15);
+    max-width: 480px;
+  }
+
+  /* Capacity gauge — ring */
+  .gauge-card {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: var(--space-6);
+    align-items: center;
+  }
+  .ring {
+    position: relative;
+    width: 140px; height: 140px;
+  }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track { stroke: var(--n-150); }
+  .ring-fill {
+    stroke-linecap: round;
+    transition: stroke-dashoffset 800ms var(--ease-out), stroke 400ms;
+  }
+  .ring-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .ring-center .v {
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: 30px;
+    line-height: 1;
+    color: var(--fg-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .ring-center .l { font-size: 11px; color: var(--fg-muted); margin-top: 4px; letter-spacing: var(--tracking-caps); text-transform: uppercase; font-weight: var(--fw-semibold);}
+
+  /* Task list */
+  .task {
+    display: grid;
+    grid-template-columns: 8px 1fr auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 14px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    transition: background var(--dur-fast);
+  }
+  .task:last-child { border-bottom: 0; }
+  .task:hover { background: var(--bg-hover); }
+  .task-pri { width: 8px; height: 36px; border-radius: 2px; }
+  .task-pri-high { background: var(--status-over); }
+  .task-pri-medium { background: var(--status-warn); }
+  .task-pri-low { background: var(--n-300); }
+  .task-meta {
+    display: flex; gap: var(--space-2); align-items: center;
+    font-size: var(--fs-12); color: var(--fg-muted);
+    margin-top: 2px;
+  }
+  .task-meta .proj {
+    font-weight: var(--fw-semibold);
+    color: var(--ptsc-navy-700);
+  }
+  .task-name { font-size: var(--fs-14); font-weight: var(--fw-medium); color: var(--fg-strong); line-height: 1.3;}
+  .task-pct {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .task-pct .num { font-size: var(--fs-15); font-weight: var(--fw-semibold); color: var(--fg-strong);}
+  .task-pct .label { font-size: 11px; color: var(--fg-muted); }
+  .task-mini-bar {
+    margin-top: 6px;
+    height: 4px;
+    width: 80px;
+    border-radius: 2px;
+    background: var(--n-150);
+    overflow: hidden;
+  }
+  .task-mini-bar > span { display: block; height: 100%; background: var(--ptsc-navy-700); border-radius: 2px;}
+
+  /* KPI big card */
+  .kpi-big-card {
+    display: flex; flex-direction: column; gap: var(--space-4);
+  }
+  .kpi-score {
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: 72px;
+    line-height: 1;
+    color: var(--fg-strong);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-tight);
+  }
+  .kpi-score-delta {
+    font-size: var(--fs-13);
+    font-weight: var(--fw-semibold);
+    color: var(--status-ok);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .spark {
+    height: 60px;
+    width: 100%;
+  }
+  .kpi-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-default);
+  }
+  .kpi-breakdown .item { display: flex; flex-direction: column;}
+  .kpi-breakdown .item .v {
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-20);
+    color: var(--fg-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-breakdown .item .l {
+    font-size: 11px; color: var(--fg-muted);
+    text-transform: uppercase; letter-spacing: var(--tracking-caps);
+    font-weight: var(--fw-semibold); margin-top: 4px;
+  }
+
+  /* Clickable check-in title → opens detail drawer */
+  .checkin-task-link {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: var(--r-xs);
+    transition: color var(--dur-fast);
+  }
+  .checkin-task-link:hover { color: var(--ptsc-navy-700); }
+  .checkin-task-chevron {
+    flex-shrink: 0;
+    color: var(--n-400);
+    opacity: 0;
+    transform: translateX(-3px);
+    transition: opacity var(--dur-fast), transform var(--dur-fast), color var(--dur-fast);
+  }
+  .checkin-task-link:hover .checkin-task-chevron {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--ptsc-navy-700);
+  }
+
+  /* Project filter trigger — looks like the select, behaves like the sort menu */
+  .proj-trigger {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .proj-trigger svg { color: var(--fg-muted); flex-shrink: 0; }
+  #proj-pop { min-width: 180px; }
+
+  /* Interactive chart states */
+  .chart-bar { transition: filter var(--dur-fast), box-shadow var(--dur-fast); cursor: pointer; }
+  .chart-bar:hover { filter: brightness(1.12); box-shadow: 0 8px 18px rgba(36,57,122,0.28); }
+  .heat-cell { transition: transform var(--dur-fast), box-shadow var(--dur-fast); cursor: pointer; }
+  .heat-cell:hover { transform: scale(1.10); box-shadow: var(--shadow-md); position: relative; z-index: 2; }
+  .pbar-row { transition: background var(--dur-fast); cursor: pointer; border-radius: var(--r-md); padding: 8px 10px; margin: -8px -10px; }
+  .pbar-row:hover { background: var(--bg-hover); }
+  .chart-tip {
+    position: fixed; z-index: 9999; pointer-events: none;
+    background: var(--ptsc-navy-900, #0F1E48); color: #fff;
+    padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28); max-width: 240px;
+    opacity: 0; transform: translateY(4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .chart-tip.is-on { opacity: 1; transform: translateY(0); }
+  .chart-tip .tt-title { font-weight: 600; margin-bottom: 2px; font-family: var(--font-display); }
+  .chart-tip .tt-row { color: rgba(255,255,255,0.82); font-variant-numeric: tabular-nums; }
+
+  /* Blue-toned secondary action buttons (Giao lại / Chỉnh sửa) */
+  .btn-blue {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-color: var(--ptsc-blue-300);
+  }
+  .btn-blue:hover { background: var(--ptsc-cyan-200); border-color: var(--ptsc-blue-500); }
+  .btn-blue svg { color: var(--ptsc-navy-700); }
+
+  /* Drawer tabs — blue tone (underline active) */
+  #drawer-tabs { border-bottom: 1px solid var(--border-default); }
+  #drawer-tabs .tab {
+    border: 0; background: transparent; border-radius: 0;
+    color: var(--fg-muted); font-weight: var(--fw-semibold); font-size: var(--fs-14);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: color var(--dur-fast), border-color var(--dur-fast);
+  }
+  #drawer-tabs .tab:hover { color: var(--ptsc-navy-700); }
+  #drawer-tabs .tab.is-active { color: var(--ptsc-navy-700); border-bottom-color: var(--ptsc-navy-700); }
+  #drawer-tabs .tab .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+    font-size: var(--fs-12); font-weight: var(--fw-semibold);
+    background: var(--n-200); color: var(--fg-muted);
+  }
+  #drawer-tabs .tab.is-active .badge { background: var(--ptsc-cyan-100); color: var(--ptsc-navy-700); }
+
+  /* ── "Đầu việc trong tuần" table — clearer, calmer presentation (format unchanged) ── */
+  .task-table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+  .task-table thead th {
+    text-align: left;
+    background: var(--n-50);
+    color: var(--fg-muted);
+    font-weight: var(--fw-semibold);
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    padding: 11px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  .task-table tbody td {
+    padding: 15px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    vertical-align: middle;
+  }
+  .task-table tbody tr:last-child td { border-bottom: 0; }
+  .task-table tbody tr { transition: background var(--dur-fast); }
+  .task-table tbody tr:hover { background: var(--bg-hover); }
+  /* Traffic-light rail keyed to status */
+  .task-table tbody tr.row-over td:first-child { box-shadow: inset 3px 0 0 0 var(--status-over); }
+  .task-table tbody tr.row-warn td:first-child { box-shadow: inset 3px 0 0 0 var(--status-warn); }
+  .task-table tbody tr.row-ok   td:first-child { box-shadow: inset 3px 0 0 0 var(--status-ok); }
+  .task-table tbody td:first-child { padding-left: calc(var(--space-4) + 3px); }
+  /* Title: stable two-line clamp so row heights stay even */
+  .task-title-cell .t { font-weight: var(--fw-semibold); color: var(--fg-strong); line-height: 1.34; }
+  .task-title-cell .t .ttl {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  /* Status pill: uniform width + centered so the column reads as one tidy block */
+  .task-table td:last-child .pill { min-width: 84px; justify-content: center; }
+  .task-table td .pill-neutral { font-weight: var(--fw-medium); }
+  /* % bar polish */
+  .task-table .bar-cell .bar { height: 6px; border-radius: var(--r-pill); }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Công Việc</h1>
+      <p class="page-sub">Khối lượng công việc cá nhân · Thứ Năm, 28 / 05 / 2026</p>
+    </div>
+    <div class="page-actions">
+      <div class="period-switch" role="group" aria-label="Period">
+        <button data-p="day" class="is-active">Ngày</button>
+        <button data-p="week">Tuần</button>
+        <button data-p="month">Tháng</button>
+      </div>
+      <button class="btn btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Đổi kỳ
+      </button>
+      <button class="btn btn-primary" id="btn-assign-new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Giao việc
+      </button>
+    </div>
+  </div>
+
+  <!-- Hero welcome -->
+  <div class="card hero-welcome mb-6">
+    <div class="eyebrow">Chào buổi sáng</div>
+    <div class="greet" id="user-greet">Phạm Tuấn Anh — POS000479</div>
+    <div class="summary" id="user-summary">
+      Bạn có <strong>5 đầu việc</strong> đang mở, trong đó <strong>2 việc hạn hôm nay</strong>.
+      Tải hiện tại 32h / 40h tuần này — đang ở mức ổn.
+    </div>
+  </div>
+
+  <div id="view-day">
+  <div class="m1-grid">
+    <!-- LEFT: tasks + gauge -->
+    <div class="col gap-6">
+      <!-- Capacity ring -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tải công việc tuần này</div>
+            <div class="card-sub">So với năng lực = 5 ngày × 8h</div>
+          </div>
+          <div class="pill pill-ok" id="capacity-pill"><span class="dot"></span>Ổn · 80%</div>
+        </div>
+        <div class="gauge-card">
+          <div class="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" fill="none" class="ring-track" stroke-width="12"/>
+              <circle id="ring-fill" cx="60" cy="60" r="50" fill="none"
+                stroke="#16A34A" stroke-width="12"
+                stroke-dasharray="314.16" stroke-dashoffset="62.83"
+                class="ring-fill"/>
+            </svg>
+            <div class="ring-center">
+              <div class="v"><span id="ring-num">80</span>%</div>
+              <div class="l">Tải</div>
+            </div>
+          </div>
+          <div class="col gap-3" style="min-width:0">
+            <div class="row-spread">
+              <div>
+                <div class="t-overline" style="color:var(--fg-muted)">Đã log</div>
+                <div class="t-h2 tnum"><span id="hours-spent">32</span>h <span class="muted t-body-sm">/ 40h</span></div>
+              </div>
+              <div>
+                <div class="t-overline" style="color:var(--fg-muted)">Còn lại</div>
+                <div class="t-h2 tnum" id="hours-remain">8h</div>
+              </div>
+              <div>
+                <div class="t-overline" style="color:var(--fg-muted)">Dự kiến tuần tới</div>
+                <div class="t-h2 tnum" id="hours-next" style="color:var(--status-warn)">46h</div>
+              </div>
+            </div>
+            <div class="bar bar-ok" id="capacity-bar" aria-label="Capacity">
+              <span style="width:80%"></span>
+            </div>
+            <div class="row gap-3 t-body-sm muted">
+              <span class="row gap-2"><span class="status-dot status-dot-ok"></span>70–100% Ổn</span>
+              <span class="row gap-2"><span class="status-dot status-dot-warn"></span>&lt;80% hoặc 100–110%</span>
+              <span class="row gap-2"><span class="status-dot status-dot-over"></span>&gt;110% Quá tải</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task list -->
+      <div class="card" style="padding:0">
+        <div class="card-header" style="padding: var(--space-5) var(--space-6) var(--space-4); margin: 0; border-bottom:1px solid var(--border-default); align-items: center">
+          <div>
+            <div class="card-title">Báo cáo nhanh hằng ngày — check-in</div>
+            <div class="card-sub">Cập nhật % hoàn thành hôm nay + giờ đã làm + ghi chú · lưu kèm mốc thời gian, không sửa lùi được</div>
+          </div>
+          <div class="row gap-2 menu-wrap" id="sort-wrap">
+            <button class="btn btn-secondary btn-sm" id="sort-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5"/><path d="M17 8l4-4 4 4M21 4v16"/></svg>
+              Sắp xếp
+            </button>
+            <div class="menu-pop" id="sort-pop">
+              <div class="menu-item is-active" data-sort="deadline-near"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg>Deadline gần</div>
+              <div class="menu-item" data-sort="deadline-far"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg>Deadline xa</div>
+              <div class="menu-item" data-sort="workload-desc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h13M3 12h9M3 18h5"/></svg>Workload lớn → bé</div>
+              <div class="menu-item" data-sort="workload-asc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h5M3 12h9M3 18h13"/></svg>Workload bé → lớn</div>
+              <div class="menu-item" data-sort="pct-asc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l-6-6 6-6"/><path d="M3 12h18"/></svg>% Hoàn thành thấp nhất</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter row -->
+        <div class="row gap-3" style="padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-default); flex-wrap: wrap; background: var(--bg-sunken)">
+          <div class="filter-pills" id="deadline-filter">
+            <button class="filter-pill is-active" data-dl="all">Tất cả <span class="count">5</span></button>
+            <button class="filter-pill" data-dl="today">Hôm nay <span class="count">2</span></button>
+            <button class="filter-pill" data-dl="week">Tuần này <span class="count">4</span></button>
+            <button class="filter-pill" data-dl="overdue">Quá hạn <span class="count">0</span></button>
+            <button class="filter-pill" data-dl="upcoming">Sắp tới <span class="count">1</span></button>
+          </div>
+          <div style="flex:1"></div>
+          <div class="menu-wrap" id="proj-wrap">
+            <button class="select proj-trigger" id="proj-btn" type="button" aria-haspopup="listbox">
+              <span id="proj-label">Mọi dự án</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="menu-pop" id="proj-pop" role="listbox">
+              <div class="menu-item is-active" data-proj="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg>Mọi dự án</div>
+              <div class="menu-item" data-proj="EPC-CDU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>EPC-CDU</div>
+              <div class="menu-item" data-proj="TNHA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>TNHA</div>
+              <div class="menu-item" data-proj="VP-Bidding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>VP-Bidding</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="checkin-list"><!-- Filled by JS --></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: KPI big number + breakdown + insights -->
+    <div class="col gap-6">
+      <div class="card kpi-big-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Điểm KPI tháng này (Điểm)</div>
+            <div class="card-sub">Kỳ đánh giá: 05 / 2026 · Chưa chốt</div>
+          </div>
+          <span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span>
+        </div>
+        <div class="row gap-4" style="align-items:baseline">
+          <div class="kpi-score" id="kpi-score">94,7</div>
+          <div class="kpi-score-delta">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 10 8 6 12 10"/></svg>
+            +2,3 so với kỳ trước
+          </div>
+        </div>
+        <svg class="spark" viewBox="0 0 320 60" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#5B8FE8" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#5B8FE8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,45 L30,40 L60,42 L90,30 L120,32 L150,25 L180,28 L210,18 L240,22 L270,12 L300,15 L320,8"
+                fill="none" stroke="#24397A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M0,45 L30,40 L60,42 L90,30 L120,32 L150,25 L180,28 L210,18 L240,22 L270,12 L300,15 L320,8 L320,60 L0,60 Z"
+                fill="url(#spark-grad)"/>
+        </svg>
+        <div class="kpi-breakdown">
+          <div class="item"><div class="v" id="kpi-tc1">9,4</div><div class="l">TC1 · Hoàn thành</div></div>
+          <div class="item"><div class="v" id="kpi-tc2">9,2</div><div class="l">Tiến độ</div></div>
+          <div class="item"><div class="v" id="kpi-tc3">9,6</div><div class="l">Chất lượng</div></div>
+        </div>
+        <a href="kpi-cua-toi.html" class="btn btn-secondary" style="justify-content:space-between; padding-right:12px">
+          Xem chi tiết KPI của tôi
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <!-- Smart insights -->
+      <div class="card" id="smart-insights-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Đề xuất từ hệ thống</div>
+            <div class="card-sub">Dựa trên tải và mức ưu tiên hiện tại</div>
+          </div>
+        </div>
+        <div class="col gap-3" id="insights-list">
+          <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--ptsc-cyan-100); border-radius: var(--r-md)">
+            <svg style="color:var(--ptsc-navy-700); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <div>
+              <div class="t-body-sm strong">Tuần tới dự kiến 115% — quá ngưỡng</div>
+              <div class="muted t-body-sm">Có thể chuyển <strong>"Soát xét HAZID register Q2"</strong> sang Mai Tuấn Hiệp (đang còn 12h dư).</div>
+            </div>
+          </div>
+          <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--status-warn-bg); border-radius: var(--r-md)">
+            <svg style="color:var(--status-warn-fg); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+            <div>
+              <div class="t-body-sm strong">2 việc còn chưa được ước lượng giờ</div>
+              <div class="muted t-body-sm">Cập nhật <strong>Estimated</strong> để heatmap dự báo chính xác hơn.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- WEEK VIEW -->
+  <div id="view-week" style="display:none"></div>
+
+  <!-- MONTH VIEW -->
+  <div id="view-month" style="display:none"></div>
+</template>
+
+<!-- Drawer (task detail — same pattern as Giao việc & Theo dõi) -->
+<div class="drawer-scrim" id="drawer-scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="id" id="drawer-id">WP-0000</span>
+    <div class="title" id="drawer-title">Đang tải…</div>
+    <button class="btn-icon" id="drawer-close" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-tabs" id="drawer-tabs">
+    <button class="tab is-active" data-pane="overview">Tổng quan</button>
+    <button class="tab" data-pane="progress">Tiến độ</button>
+    <button class="tab" data-pane="discussion">Thảo luận <span class="badge">4</span></button>
+    <button class="tab" data-pane="history">Lịch sử</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot" id="drawer-foot">
+    <div class="muted t-body-sm">Cập nhật: 28/05/2026 · 14:32</div>
+    <div class="row gap-2">
+      <button class="btn btn-blue btn-sm" id="drawer-edit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Chỉnh sửa
+      </button>
+      <button class="btn btn-blue btn-sm">Giao lại</button>
+      <button class="btn btn-primary btn-sm">Đóng việc</button>
+    </div>
+  </div>
+</aside>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  // 1. Determine active viewed user from localStorage or default to logged-in user (Pham Tuan Anh)
+  let currentUser = null;
+  try {
+    const stored = localStorage.getItem('PTSC_VIEWED_USER');
+    if (stored) currentUser = JSON.parse(stored);
+  } catch(e) {}
+
+  if (!currentUser) {
+    currentUser = defaultViewedUser();
+  }
+
+  // 2. Mount the HTML shell
+  mountShell({ active: 'workload-canhan', crumbs: ['Trang chủ', 'Công Việc'] });
+
+  // "Giao việc" → open assignment modal. Admin assigns to anyone; member self-assigns only.
+  const btnAssignNew = document.getElementById('btn-assign-new');
+  if (btnAssignNew) {
+    if (isAdmin()) {
+      btnAssignNew.addEventListener('click', () => openAssignTaskModal({ assigner: currentUser.name }));
+    } else {
+      const acct = currentAccount();
+      const me = (window.PTSC_DB && window.PTSC_DB.personnel
+        ? window.PTSC_DB.personnel.find(p => p.id === acct.id || p.name === acct.name)
+        : null) || currentUser;
+      btnAssignNew.addEventListener('click', () => openAssignTaskModal({
+        assigner: acct.name,
+        lockPerson: { id: me.id, name: me.name, role: me.role, groupId: me.groupId, groupName: me.groupName }
+      }));
+    }
+  }
+
+  // 3. Update active user details in the newly mounted DOM elements
+  const userGreetEl = document.getElementById('user-greet');
+  const userSummaryEl = document.getElementById('user-summary');
+  const pageSubEl = document.querySelector('.page-sub');
+  
+  if (userGreetEl) {
+    userGreetEl.textContent = `${currentUser.name} — ${currentUser.id}`;
+  }
+  if (pageSubEl) {
+    pageSubEl.textContent = `Khối lượng công việc cá nhân của ${currentUser.name} · Thứ Năm, 28 / 05 / 2026`;
+  }
+
+  // Calculate capacities
+  const loggedHours = Math.round(40 * (currentUser.pct / 100));
+  const remainingHours = Math.max(0, 40 - loggedHours);
+  const nextWeekHours = Math.round(loggedHours * 1.1 + 2);
+  const isOver = currentUser.pct > 110;
+  const isWarn = currentUser.pct < 80 || (currentUser.pct >= 100 && currentUser.pct <= 110);
+  const capStatus = isOver ? 'Quá tải' : isWarn ? 'Chú ý' : 'Ổn';
+  const capClass = isOver ? 'pill-over' : isWarn ? 'pill-warn' : 'pill-ok';
+  
+  if (userSummaryEl) {
+    userSummaryEl.innerHTML = `
+      ${currentUser.role} chuyên trách thuộc <strong>${currentUser.groupName}</strong>.<br/>
+      Tải hiện tại <strong>${loggedHours}h / 40h</strong> tuần này (${currentUser.pct}%) — đang ở mức <strong>${capStatus.toLowerCase()}</strong>.
+    `;
+  }
+
+  // Capacity pill and bar
+  const capPill = document.getElementById('capacity-pill');
+  if (capPill) {
+    capPill.className = `pill ${capClass}`;
+    capPill.innerHTML = `<span class="dot"></span>${capStatus} · ${currentUser.pct}%`;
+  }
+
+  const capBar = document.getElementById('capacity-bar');
+  if (capBar) {
+    capBar.className = `bar bar-${isOver ? 'over' : isWarn ? 'warn' : 'ok'}`;
+    const span = capBar.querySelector('span');
+    if (span) span.style.width = `${Math.min(100, currentUser.pct)}%`;
+  }
+
+  const hoursRemainEl = document.getElementById('hours-remain');
+  if (hoursRemainEl) {
+    hoursRemainEl.textContent = `${remainingHours}h`;
+  }
+  const hoursNextEl = document.getElementById('hours-next');
+  if (hoursNextEl) {
+    hoursNextEl.textContent = `${nextWeekHours}h`;
+    hoursNextEl.style.color = isOver ? 'var(--status-over)' : isWarn ? 'var(--status-warn)' : 'var(--status-ok)';
+  }
+
+  // Circle Gauge Offset
+  const ringFill = document.getElementById('ring-fill');
+  if (ringFill) {
+    const strokeColor = isOver ? 'var(--status-over)' : isWarn ? 'var(--status-warn)' : 'var(--status-ok)';
+    ringFill.setAttribute('stroke', strokeColor);
+    const offset = Math.max(0, 314.16 - (314.16 * Math.min(130, currentUser.pct) / 100));
+    ringFill.setAttribute('stroke-dashoffset', offset);
+  }
+
+  // KPI scores
+  const kpiScoreEl = document.getElementById('kpi-score');
+  const kpiPill = document.getElementById('kpi-score') ? document.getElementById('kpi-score').closest('.kpi-big-card').querySelector('.card-header .pill') : null;
+  if (kpiPill) {
+    const rating = kpiRating(currentUser.kpi);
+    kpiPill.className = `pill ${rating.cls}`;
+    kpiPill.innerHTML = `<span class="dot"></span>${rating.label}`;
+  }
+
+  const kpiTc1 = document.getElementById('kpi-tc1');
+  const kpiTc2 = document.getElementById('kpi-tc2');
+  const kpiTc3 = document.getElementById('kpi-tc3');
+  if (kpiTc1) kpiTc1.textContent = (currentUser.kpi / 10).toFixed(1).replace('.', ',');
+  if (kpiTc2) kpiTc2.textContent = (Math.max(0, currentUser.kpi - 2.5) / 10).toFixed(1).replace('.', ',');
+  if (kpiTc3) kpiTc3.textContent = (Math.min(100, currentUser.kpi + 1.5) / 10).toFixed(1).replace('.', ',');
+
+  // Smart Insights List
+  const insightsList = document.getElementById('insights-list');
+  if (insightsList) {
+    if (isOver) {
+      insightsList.innerHTML = `
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--status-over-bg); border-radius: var(--r-md)">
+          <svg style="color:var(--status-over-fg); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <div>
+            <div class="t-body-sm strong">Tải tuần này dự kiến ${currentUser.pct}% — Vượt ngưỡng quá tải</div>
+            <div class="muted t-body-sm">Đã vượt qua giới hạn năng lực thiết kế của 1 nhân sự chuyên trách. Cần xem xét san sẻ bớt các việc không khẩn cấp.</div>
+          </div>
+        </div>
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--status-warn-bg); border-radius: var(--r-md)">
+          <svg style="color:var(--status-warn-fg); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+          <div>
+            <div class="t-body-sm strong">Khuyến nghị san sẻ công việc</div>
+            <div class="muted t-body-sm">Có thể chuyển giao bớt một đầu việc trung bình (4h-8h) sang nhân sự khác có tải thấp hơn trong <strong>${currentUser.groupName}</strong>.</div>
+          </div>
+        </div>
+      `;
+    } else if (currentUser.pct < 80) {
+      insightsList.innerHTML = `
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--ptsc-cyan-100); border-radius: var(--r-md)">
+          <svg style="color:var(--ptsc-navy-700); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+          <div>
+            <div class="t-body-sm strong">Tải tuần này thấp hơn mức tiêu chuẩn (${currentUser.pct}%)</div>
+            <div class="muted t-body-sm">Nhân sự có dư khoảng ${remainingHours}h rảnh rỗi. Đề xuất nhận thêm việc từ các dự án mới hoặc hỗ trợ các thành viên đang quá tải trong tổ.</div>
+          </div>
+        </div>
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--r-md)">
+          <svg style="color:var(--fg-muted); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <div>
+            <div class="t-body-sm strong">Cơ hội nâng cao năng lực</div>
+            <div class="muted t-body-sm">Tận dụng thời gian rảnh rỗi để tham gia các khóa đào tạo nội bộ hoặc rà soát tiêu chuẩn thiết kế QA/QC phòng ban.</div>
+          </div>
+        </div>
+      `;
+    } else {
+      insightsList.innerHTML = `
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--ptsc-cyan-100); border-radius: var(--r-md)">
+          <svg style="color:var(--ptsc-navy-700); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <div>
+            <div class="t-body-sm strong">Năng suất tối ưu — ${currentUser.pct}%</div>
+            <div class="muted t-body-sm">Khối lượng công việc phân bổ rất khoa học, đang nằm trong khoảng vàng hiệu suất (80% - 100%). Duy trì tiến độ này!</div>
+          </div>
+        </div>
+        <div class="row gap-3" style="align-items:flex-start; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--r-md)">
+          <svg style="color:var(--fg-muted); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+          <div>
+            <div class="t-body-sm strong">Mọi đầu việc được ước lượng đầy đủ</div>
+            <div class="muted t-body-sm">Đã log thời gian chính xác cho tất cả các gói thầu EPC đang triển khai.</div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // ─── Period switch: Ngày / Tuần / Tháng ───────────────────────────────────
+  const fmtH = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+
+  function statCard(label, value, sub, accent) {
+    return `
+      <div class="card" style="padding: var(--space-5)">
+        <div class="t-overline" style="color:var(--fg-muted)">${label}</div>
+        <div style="font-family:var(--font-display); font-weight:700; font-size:32px; line-height:1.1; margin-top:6px; ${accent ? 'color:'+accent : ''}" class="tnum">${value}</div>
+        <div class="muted t-body-sm" style="margin-top:4px">${sub}</div>
+      </div>`;
+  }
+
+  // Vertical column chart (HTML bars) with per-column capacity marker
+  function columnChart(items, H) {
+    const max = Math.max(...items.map(d => Math.max(d.h || 0, d.cap || 0, d.plan || 0))) || 1;
+    const scale = max * 1.18; // headroom so value labels clear the bar tops
+    const bars = items.map(d => {
+      const planned = d.planned;
+      const val = planned ? (d.plan || 0) : (d.h || 0);
+      const fillH = Math.max(3, Math.round(val / scale * H));
+      const capH = Math.round((d.cap || 0) / scale * H);
+      const topY = Math.max(fillH, capH);
+      const color = planned ? 'var(--n-100)' : (d.today ? 'var(--ptsc-blue-500)' : 'var(--ptsc-navy-700)');
+      const pctCap = d.cap ? Math.round(val / d.cap * 100) : null;
+      const tipTitle = d.tipTitle || (d.sub ? `${d.label} · ${d.sub}` : d.label);
+      const tip = `<div class='tt-title'>${tipTitle}</div>`
+        + (planned ? `<div class='tt-row'>Kế hoạch: ${fmtH(d.plan)}h · chưa log</div>` : `<div class='tt-row'>Đã log: ${fmtH(val)}h</div>`)
+        + (d.cap ? `<div class='tt-row'>Năng lực: ${fmtH(d.cap)}h${pctCap !== null && !planned ? ` · ${pctCap}%` : ''}</div>` : '');
+      return `<div style="flex:1; position:relative; height:100%">
+        <div class="tnum" style="position:absolute; left:0; right:0; bottom:${topY + 6}px; text-align:center; font-size:12px; font-weight:600; color:${planned ? 'var(--fg-muted)' : 'var(--fg-default)'}">${val ? fmtH(val) + 'h' : '—'}${planned ? ' <span style="font-weight:500; font-size:10px">KH</span>' : ''}</div>
+        ${d.cap ? `<div style="position:absolute; left:4px; right:4px; bottom:${capH}px; border-top:1.5px dashed var(--n-400)"></div>` : ''}
+        <div class="chart-bar" data-tip="${tip}" style="position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:58px; height:${fillH}px; background:${color}; ${planned ? 'border:1.5px dashed var(--n-400);' : ''} border-radius:8px 8px 0 0; transition:height .55s cubic-bezier(.16,1,.3,1), filter var(--dur-fast), box-shadow var(--dur-fast)"></div>
+      </div>`;
+    }).join('');
+    const labels = items.map(d => `<div class="t-body-sm" style="flex:1; color:var(--fg-muted); text-align:center; line-height:1.25">${d.label}${d.sub ? `<br><span style="font-size:11px">${d.sub}</span>` : ''}</div>`).join('');
+    return `<div>
+      <div style="display:flex; align-items:flex-end; gap:20px; height:${H}px; padding:0 8px">${bars}</div>
+      <div style="display:flex; gap:20px; padding:10px 8px 0">${labels}</div>
+    </div>`;
+  }
+
+  // Horizontal stacked-by-project bars
+  function projectBars(items) {
+    const total = items.reduce((s, d) => s + d.value, 0) || 1;
+    const max = Math.max(...items.map(d => d.value)) || 1;
+    return `<div class="col gap-2">
+      ${items.map(d => {
+        const pct = Math.round(d.value / total * 100);
+        const tip = `<div class='tt-title'>${d.label}</div><div class='tt-row'>${fmtH(d.value)} giờ · ${pct}% tổng khối lượng</div>`;
+        return `
+        <div class="pbar-row" data-tip="${tip}">
+          <div class="row-spread" style="margin-bottom:7px">
+            <span class="row gap-2 t-body-sm strong"><span style="width:10px;height:10px;border-radius:3px;background:${d.color};display:inline-block"></span>${d.label}</span>
+            <span class="tnum t-body-sm" style="color:var(--fg-muted)">${fmtH(d.value)}h · ${pct}%</span>
+          </div>
+          <div style="height:10px; border-radius:999px; background:var(--n-200); overflow:hidden">
+            <div style="width:${Math.round(d.value / max * 100)}%; height:100%; background:${d.color}; border-radius:999px; transition:width .5s cubic-bezier(.16,1,.3,1)"></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function heatColor(h) {
+    if (!h) return 'var(--n-100)';
+    const t = Math.min(1, h / 8);
+    const op = (0.16 + t * 0.84).toFixed(2);
+    return `rgba(36,57,122,${op})`;
+  }
+
+  function dayHeatmap(weeks, dayLabels) {
+    const head = `<div></div>` + dayLabels.map(l => `<div class="t-body-sm" style="text-align:center; color:var(--fg-muted); font-weight:600">${l}</div>`).join('');
+    const rows = weeks.map(w => {
+      const cells = w.days.map((d, i) => {
+        const h = d.h;
+        const txt = h ? fmtH(h) : '';
+        const fg = h && h >= 4.5 ? 'rgba(255,255,255,0.95)' : 'var(--n-500)';
+        const tip = `<div class='tt-title'>${dayLabels[i]} · ${w.date(i)}</div><div class='tt-row'>${h ? fmtH(h) + 'h · ' + Math.round(h / 8 * 100) + '% năng lực' : 'Nghỉ / không log'}</div>`;
+        return `<div class="heat-cell" data-tip="${tip}" style="height:32px; border-radius:5px; background:${heatColor(h)}; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:12px; font-weight:600; color:${fg}">${txt}</div>`;
+      }).join('');
+      return `<div class="t-body-sm strong" style="white-space:nowrap; padding-right:4px; color:var(--fg-muted)">${w.label}</div>${cells}`;
+    }).join('');
+    return `<div style="display:grid; grid-template-columns:62px repeat(${dayLabels.length},1fr); gap:6px; align-items:center">${head}${rows}</div>`;
+  }
+
+  // ── Data ──
+  const PCOL = { 'EPC-CDU': 'var(--ptsc-navy-700)', 'TNHA': 'var(--ptsc-blue-500)', 'VP-Bidding': '#9DBDF0' };
+
+  function buildWeekView() {
+    const days = [
+      { label: 'T2', sub: '25/05', h: 8,   cap: 8 },
+      { label: 'T3', sub: '26/05', h: 8.5, cap: 8 },
+      { label: 'T4', sub: '27/05', h: 7.5, cap: 8 },
+      { label: 'T5', sub: '28/05', h: 8,   cap: 8, today: true },
+      { label: 'T6', sub: '29/05', h: 0,   cap: 8, plan: 8, planned: true },
+    ];
+    const projs = [
+      { label: 'EPC-CDU',    value: 18, color: PCOL['EPC-CDU'] },
+      { label: 'TNHA',       value: 8,  color: PCOL['TNHA'] },
+      { label: 'VP-Bidding', value: 6,  color: PCOL['VP-Bidding'] },
+    ];
+    const tasks = [
+      { title: 'Soát xét tiến độ thực hiện công việc hằng ngày', proj: 'EPC-CDU', h: 6.5, pct: 72, st: 'ok' },
+      { title: 'Xử lý các vướng mắc kỹ thuật hiện trường', proj: 'TNHA', h: 5.0, pct: 40, st: 'warn' },
+      { title: 'Tham gia họp giao ban tiến độ dự án', proj: 'EPC-CDU', h: 4.0, pct: 60, st: 'ok' },
+      { title: 'Lập kế hoạch phân công công việc tuần tiếp theo', proj: 'VP-Bidding', h: 3.5, pct: 55, st: 'warn' },
+      { title: 'Cập nhật datasheet hệ thống van điều khiển', proj: 'EPC-CDU', h: 13.0, pct: 85, st: 'ok' },
+    ];
+    const stPill = (st) => st === 'over' ? '<span class="pill pill-over"><span class="dot"></span>Vượt est</span>' : st === 'warn' ? '<span class="pill pill-warn"><span class="dot"></span>Chậm</span>' : '<span class="pill pill-ok"><span class="dot"></span>Đúng KH</span>';
+
+    return `
+      <div class="row-spread mb-5" style="align-items:flex-end">
+        <div>
+          <div class="card-title" style="font-size: var(--fs-20)">Tổng quan tuần</div>
+          <div class="card-sub">Tuần 22 · 25 – 29 / 05 / 2026 · năng lực 5 ngày × 8h</div>
+        </div>
+        <span class="pill pill-ok"><span class="dot"></span>Ổn · 80%</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap: var(--space-5)" class="mb-6">
+        ${statCard('Tổng giờ tuần', '32<span style="font-size:18px"> / 40h</span>', '80% năng lực', 'var(--status-ok)')}
+        ${statCard('Đầu việc xử lý', '5', '4 đang chạy · 1 sắp xong')}
+        ${statCard('Đúng tiến độ', '4 / 5', '80% bám kế hoạch')}
+        ${statCard('TB giờ / ngày', '8,0h', 'Đều trong ngưỡng năng lực')}
+      </div>
+      <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-6)" class="mb-6">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Giờ làm theo ngày</div><div class="card-sub">Cột xanh đậm = đã log · đường nét đứt = năng lực 8h/ngày</div></div></div>
+          ${columnChart(days, 210)}
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Phân bổ theo dự án</div><div class="card-sub">Tổng 32h trong tuần</div></div></div>
+          ${projectBars(projs)}
+        </div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="card-header" style="padding: var(--space-5) var(--space-6); margin:0; border-bottom:1px solid var(--border-default)"><div><div class="card-title">Đầu việc trong tuần</div><div class="card-sub">Giờ đã log · tiến độ · trạng thái</div></div></div>
+        <table class="task-table" style="width:100%">
+          <thead><tr><th>Đầu việc</th><th>Dự án</th><th style="text-align:right">Giờ tuần</th><th style="width:160px">% Hoàn thành</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            ${tasks.map(t => `
+              <tr class="row-${t.st}">
+                <td class="task-title-cell"><div class="t"><span class="ttl">${t.title}</span></div></td>
+                <td><span class="pill pill-neutral">${t.proj}</span></td>
+                <td class="tnum" style="text-align:right; font-weight:600">${fmtH(t.h)}h</td>
+                <td class="bar-cell">
+                  <div class="row gap-2" style="align-items:center">
+                    <div class="bar" style="flex:1; background:var(--n-200); overflow:hidden"><div style="width:${t.pct}%; height:100%; background:var(--ptsc-navy-700)"></div></div>
+                    <span class="tnum t-body-sm" style="width:36px; text-align:right">${t.pct}%</span>
+                  </div>
+                </td>
+                <td>${stPill(t.st)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function buildMonthView() {
+    const weeks = [
+      { label: 'Tuần 1', sub: '28/4–02/5', h: 24, cap: 32 },
+      { label: 'Tuần 2', sub: '05–09/5',   h: 36, cap: 40 },
+      { label: 'Tuần 3', sub: '12–16/5',   h: 40, cap: 40 },
+      { label: 'Tuần 4', sub: '19–23/5',   h: 32, cap: 40 },
+      { label: 'Tuần 5', sub: '26–30/5',   h: 32, cap: 40, today: true },
+    ];
+    const projs = [
+      { label: 'EPC-CDU',    value: 90, color: PCOL['EPC-CDU'] },
+      { label: 'TNHA',       value: 44, color: PCOL['TNHA'] },
+      { label: 'VP-Bidding', value: 30, color: PCOL['VP-Bidding'] },
+    ];
+    const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6'];
+    const heatWeeks = [
+      { label: 'Tuần 1', days: [{h:0},{h:8},{h:8},{h:7},{h:1}], date: (i) => ['28/4','29/4','30/4','01/5','02/5'][i] },
+      { label: 'Tuần 2', days: [{h:8},{h:8},{h:7},{h:8},{h:5}], date: (i) => ['05/5','06/5','07/5','08/5','09/5'][i] },
+      { label: 'Tuần 3', days: [{h:8},{h:8},{h:8},{h:8},{h:8}], date: (i) => ['12/5','13/5','14/5','15/5','16/5'][i] },
+      { label: 'Tuần 4', days: [{h:7},{h:8},{h:8},{h:6},{h:3}], date: (i) => ['19/5','20/5','21/5','22/5','23/5'][i] },
+      { label: 'Tuần 5', days: [{h:8},{h:8.5},{h:7.5},{h:8},{h:0}], date: (i) => ['26/5','27/5','28/5','29/5','30/5'][i] },
+    ];
+    return `
+      <div class="row-spread mb-5" style="align-items:flex-end">
+        <div>
+          <div class="card-title" style="font-size: var(--fs-20)">Tổng quan tháng</div>
+          <div class="card-sub">Kỳ 05 / 2026 · 24 ngày làm việc · năng lực 192h</div>
+        </div>
+        <span class="pill pill-ok"><span class="dot"></span>Ổn · 85%</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap: var(--space-5)" class="mb-6">
+        ${statCard('Tổng giờ tháng', '164<span style="font-size:18px"> / 192h</span>', '85% năng lực', 'var(--status-ok)')}
+        ${statCard('Đầu việc hoàn thành', '12', '5 đang mở cuối kỳ')}
+        ${statCard('Đúng hạn', '92%', '11 / 12 đúng kế hoạch')}
+        ${statCard('KPI tháng', '94,7', 'Xuất sắc · +2,3 kỳ trước', 'var(--ptsc-navy-700)')}
+      </div>
+      <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-6)" class="mb-6">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Diễn biến giờ làm theo tuần</div><div class="card-sub">Đường nét đứt = năng lực mỗi tuần</div></div></div>
+          ${columnChart(weeks, 210)}
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Phân bổ theo dự án</div><div class="card-sub">Tổng 164h trong tháng</div></div></div>
+          ${projectBars(projs)}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Cường độ làm việc theo ngày</div><div class="card-sub">Số giờ log mỗi ngày làm việc · màu đậm = tải cao</div></div></div>
+        ${dayHeatmap(heatWeeks, dayLabels)}
+        <div class="row gap-4 mt-5 t-body-sm muted" style="align-items:center">
+          <span>Thấp</span>
+          <div class="row gap-1">
+            <span style="width:22px;height:14px;border-radius:3px;background:var(--n-100);display:inline-block;border:1px solid var(--border-default)"></span>
+            <span style="width:22px;height:14px;border-radius:3px;background:rgba(36,57,122,0.32);display:inline-block"></span>
+            <span style="width:22px;height:14px;border-radius:3px;background:rgba(36,57,122,0.58);display:inline-block"></span>
+            <span style="width:22px;height:14px;border-radius:3px;background:rgba(36,57,122,0.80);display:inline-block"></span>
+            <span style="width:22px;height:14px;border-radius:3px;background:rgba(36,57,122,1);display:inline-block"></span>
+          </div>
+          <span>Cao (8h)</span>
+        </div>
+      </div>`;
+  }
+
+  // Build once, then toggle
+  let viewsBuilt = false;
+  function ensureViews() {
+    if (viewsBuilt) return;
+    const w = document.getElementById('view-week');
+    const m = document.getElementById('view-month');
+    if (w) w.innerHTML = buildWeekView();
+    if (m) m.innerHTML = buildMonthView();
+    viewsBuilt = true;
+  }
+
+  function setPeriod(p) {
+    ensureViews();
+    const map = { day: 'view-day', week: 'view-week', month: 'view-month' };
+    Object.entries(map).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = (k === p) ? '' : 'none';
+    });
+  }
+
+  document.querySelectorAll('.period-switch button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.period-switch button').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      setPeriod(b.dataset.p);
+    });
+  });
+
+  // ── Chart tooltip (shared, delegated — works for dynamically built views) ──
+  (function setupChartTooltips() {
+    const tip = document.createElement('div');
+    tip.className = 'chart-tip';
+    document.body.appendChild(tip);
+    function position(x, y) {
+      const r = tip.getBoundingClientRect();
+      let nx = x + 14, ny = y + 16;
+      if (nx + r.width > window.innerWidth - 8) nx = x - r.width - 14;
+      if (ny + r.height > window.innerHeight - 8) ny = y - r.height - 16;
+      tip.style.left = nx + 'px';
+      tip.style.top = ny + 'px';
+    }
+    document.addEventListener('mouseover', (e) => {
+      const t = e.target.closest('[data-tip]');
+      if (!t) return;
+      tip.innerHTML = t.dataset.tip;
+      tip.classList.add('is-on');
+      position(e.clientX, e.clientY);
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (tip.classList.contains('is-on')) position(e.clientX, e.clientY);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const t = e.target.closest('[data-tip]');
+      if (t && !t.contains(e.relatedTarget)) tip.classList.remove('is-on');
+    });
+  })();
+
+  // Count up KPI score
+  requestAnimationFrame(() => {
+    countUp(document.getElementById('kpi-score'), currentUser.kpi, { duration: 900, decimals: 1 });
+    countUp(document.getElementById('hours-spent'), loggedHours, { duration: 700 });
+    countUp(document.getElementById('ring-num'), currentUser.pct, { duration: 700 });
+  });
+
+  // ─── Generate dynamic check-in rows based on active user role ────────────
+  function generateUserTasks(user) {
+    const gid = user.groupId || '';
+    let templates = [];
+    if (gid.includes('thiet-ke')) {
+      templates = [
+        { title: 'Tính toán thủy lực & kích thước đường ống phụ trợ', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Soát xét bản vẽ bố trí thiết bị mặt bằng cụm CDU', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Mô phỏng HAZOP và lập HAZID register', proj: 'TNHA', pri: 'medium' },
+        { title: 'Cập nhật datasheet hệ thống van điều khiển tự động', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Báo cáo kỹ thuật lựa chọn vật liệu chống ăn mòn', proj: 'VP-Bidding', pri: 'low' }
+      ];
+    } else if (gid.includes('rap-han')) {
+      templates = [
+        { title: 'Hàn kết cấu dầm chính phân đoạn Jacket', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Lắp ráp căn chỉnh khung sàn Skid bơm cứu hỏa', proj: 'TNHA', pri: 'high' },
+        { title: 'Kiểm tra khuyết tật mối hàn bằng phương pháp NDT', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Vát mép ống thép carbon hệ thống ống công nghệ', proj: 'TNHA', pri: 'medium' },
+        { title: 'Vệ sinh đánh rỉ và chuẩn bị khu vực hàn đính', proj: 'VP-Bidding', pri: 'low' }
+      ];
+    } else if (gid.includes('co-khi')) {
+      templates = [
+        { title: 'Chế tạo đồ gá nâng hạ cụm bình áp lực V-102', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Lắp ráp cụm thiết bị cơ khí phụ trợ sàn công tác', proj: 'TNHA', pri: 'high' },
+        { title: 'Căn tâm trục bơm cao áp P-101A/B', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Bảo dưỡng cẩu giàn di động nhà xưởng số 3', proj: 'VP-Bidding', pri: 'medium' },
+        { title: 'Kiểm kê vật tư phụ kiện bu lông mặt bích đệm kín', proj: 'EPC-CDU', pri: 'low' }
+      ];
+    } else if (gid.includes('dien')) {
+      templates = [
+        { title: 'Đấu nối cáp động lực vào tủ phân phối chính MSB', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Đi dây cáp tín hiệu khay cáp chính khu vực Jacket', proj: 'TNHA', pri: 'high' },
+        { title: 'Đo điện trở cách điện hệ thống động cơ điện', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Hiệu chuẩn cảm biến đo áp suất dòng CDU', proj: 'TNHA', pri: 'medium' },
+        { title: 'Lắp đặt nối đất hệ thống bồn chứa nhiên liệu', proj: 'VP-Bidding', pri: 'low' }
+      ];
+    } else if (gid.includes('dau-noi')) {
+      templates = [
+        { title: 'Thử áp hydro-test hệ thống đường ống công nghệ', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Kiểm tra rò rỉ khí heli hệ thống gas kín', proj: 'TNHA', pri: 'high' },
+        { title: 'Chạy thử không tải cụm máy nén khí K-101', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Rà soát Punch list tồn đọng hạng mục Piping', proj: 'TNHA', pri: 'medium' },
+        { title: 'Cập nhật tài liệu chạy thử (As-built drawings)', proj: 'VP-Bidding', pri: 'low' }
+      ];
+    } else if (gid.includes('hang-hai') || gid.includes('sa-lan')) {
+      templates = [
+        { title: 'Định vị và thả neo sà lan nhà ở ngoài khơi', proj: 'TNHA', pri: 'high' },
+        { title: 'Kiểm tra độ kín nước và van thông bản mạn sà lan', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Bảo dưỡng máy phát điện dự phòng sà lan 900 CV', proj: 'TNHA', pri: 'medium' },
+        { title: 'Cập nhật nhật ký hành trình và trực ca boong', proj: 'VP-Bidding', pri: 'medium' },
+        { title: 'Kiểm kê trang thiết bị cứu sinh cứu hỏa phao bè', proj: 'EPC-CDU', pri: 'low' }
+      ];
+    } else if (gid.includes('ke-hoach')) {
+      templates = [
+        { title: 'Cập nhật tiến độ tổng thể dự án EPC-CDU tháng 5', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Chuẩn bị báo cáo sản lượng tuần cho Ban Lãnh đạo', proj: 'TNHA', pri: 'high' },
+        { title: 'Kiểm soát hồ sơ thanh quyết toán thầu phụ Piping', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Lập kế hoạch nhu cầu nhân lực tuần tới', proj: 'VP-Bidding', pri: 'medium' },
+        { title: 'Lưu trữ tài liệu nghiệm thu kỹ thuật (QA/QC)', proj: 'TNHA', pri: 'low' }
+      ];
+    } else if (gid.includes('hau-can')) {
+      templates = [
+        { title: 'Điều phối thiết bị nâng hạ bãi chế tạo số 2', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Cung ứng vật tư tiêu hao hàn cắt cho các tổ trực tiếp', proj: 'TNHA', pri: 'high' },
+        { title: 'Cấp phát trang bị bảo hộ cá nhân PPE cho nhân sự mới', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Kiểm kê và sắp xếp kho thép tấm, ống công nghệ', proj: 'VP-Bidding', pri: 'medium' },
+        { title: 'Lập phiếu yêu cầu mua sắm văn phòng phẩm quý 2', proj: 'TNHA', pri: 'low' }
+      ];
+    } else {
+      templates = [
+        { title: 'Soát xét tiến độ thực hiện công việc hằng ngày', proj: 'EPC-CDU', pri: 'high' },
+        { title: 'Xử lý các vướng mắc kỹ thuật hiện trường', proj: 'TNHA', pri: 'high' },
+        { title: 'Tham gia họp giao ban tiến độ dự án', proj: 'EPC-CDU', pri: 'medium' },
+        { title: 'Lập kế hoạch phân công công việc tuần tiếp theo', proj: 'VP-Bidding', pri: 'medium' },
+        { title: 'Báo cáo tổng kết tuần gửi Trưởng bộ phận', proj: 'EPC-CDU', pri: 'low' }
+      ];
+    }
+
+    const userTasks = [];
+    const dateTodayStr = 'Hôm nay · 17:00';
+    const dateWeekStr = 'Hạn 30/05';
+    const dateUpcomingStr = 'Hạn 05/06';
+
+    templates.forEach((t, i) => {
+      let pctVal = 0;
+      let estVal = 0;
+      let todayH = 0;
+      let blockedVal = false;
+      let noteVal = '';
+
+      if (i === 0) {
+        pctVal = Math.round(user.pct * 0.9);
+        estVal = 6;
+        todayH = Math.round(estVal * (Math.min(100, pctVal) / 100) * 10) / 10;
+        blockedVal = false;
+        noteVal = 'Tiến độ bám sát kế hoạch.';
+      } else if (i === 1) {
+        pctVal = Math.round(user.pct * 0.5);
+        estVal = 4;
+        todayH = Math.round(estVal * (Math.min(100, pctVal) / 100) * 10) / 10;
+        blockedVal = user.pct > 110;
+        noteVal = blockedVal ? 'Quá tải tài nguyên chuyên trách.' : 'Đang soát xét.';
+      } else if (i === 2) {
+        pctVal = Math.round(user.pct * 0.2);
+        estVal = 8;
+        todayH = Math.round(estVal * (Math.min(100, pctVal) / 100) * 10) / 10;
+        blockedVal = false;
+      } else if (i === 3) {
+        pctVal = Math.round(user.pct * 0.1);
+        estVal = 4;
+        todayH = 0.5;
+      } else {
+        pctVal = 0;
+        estVal = 2;
+        todayH = 0;
+      }
+
+      pctVal = Math.min(100, Math.max(0, pctVal));
+
+      userTasks.push({
+        id: `WP-${2000 + i}`,
+        title: t.title,
+        proj: t.proj,
+        priority: t.pri,
+        dueText: i < 2 ? dateTodayStr : i < 4 ? dateWeekStr : dateUpcomingStr,
+        dueClass: i < 2 ? 'today' : i < 4 ? 'week' : 'upcoming',
+        est: estVal,
+        todayHours: todayH,
+        pct: pctVal,
+        planPct: Math.min(100, pctVal + 10),
+        note: noteVal,
+        blocked: blockedVal
+      });
+    });
+
+    return userTasks;
+  }
+
+  const tasks = generateUserTasks(currentUser);
+
+  let filterDl = 'all', filterProj = 'all', sortBy = 'deadline-near';
+
+  function priorityChip(p) {
+    if (p === 'high') return '<span class="chip-priority chip-priority-high">Cao</span>';
+    if (p === 'medium') return '<span class="chip-priority chip-priority-medium">Trung bình</span>';
+    return '<span class="chip-priority chip-priority-low">Thấp</span>';
+  }
+
+  // Mini S-curve: plan dashed, actual solid
+  function miniScurve(planPct, actualPct, w = 180, h = 36) {
+    const pts = 24;
+    const plan = [], actual = [];
+    for (let i = 0; i <= pts; i++) {
+      const t = i / pts;
+      const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+      const py = 1 - ease * (planPct / 100);
+      const ay = 1 - ease * (actualPct / 100);
+      const x = (t * (w - 6) + 3).toFixed(1);
+      plan.push(`${x},${(py * (h - 6) + 3).toFixed(1)}`);
+      if (planPct > 0 && t <= (actualPct / planPct)) {
+        actual.push(`${x},${(ay * (h - 6) + 3).toFixed(1)}`);
+      }
+    }
+    const last = actual[actual.length - 1] || '';
+    const [lx, ly] = last.split(',');
+    return `<svg class="scurve-mini" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline points="${plan.join(' ')}" fill="none" stroke="var(--n-400)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <polyline points="${actual.join(' ')}" fill="none" stroke="var(--ptsc-navy-700)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${last ? `<circle cx="${lx}" cy="${ly}" r="2.5" fill="var(--ptsc-navy-700)"/>` : ''}
+    </svg>`;
+  }
+
+  function applyFiltersSort(arr) {
+    let out = [...arr];
+    if (filterDl !== 'all') out = out.filter(t => t.dueClass === filterDl);
+    if (filterProj !== 'all') out = out.filter(t => t.proj === filterProj);
+    if (sortBy === 'deadline-near') out.sort((a, b) => (a.dueClass === 'today' ? 0 : a.dueClass === 'week' ? 1 : 2) - (b.dueClass === 'today' ? 0 : b.dueClass === 'week' ? 1 : 2));
+    else if (sortBy === 'deadline-far') out.sort((a, b) => (b.dueClass === 'today' ? 0 : b.dueClass === 'week' ? 1 : 2) - (a.dueClass === 'today' ? 0 : a.dueClass === 'week' ? 1 : 2));
+    else if (sortBy === 'workload-desc') out.sort((a, b) => b.est - a.est);
+    else if (sortBy === 'workload-asc') out.sort((a, b) => a.est - b.est);
+    else if (sortBy === 'pct-asc') out.sort((a, b) => a.pct - b.pct);
+    return out;
+  }
+
+  function renderCheckins() {
+    const list = document.getElementById('checkin-list');
+    if (!list) return;
+    const items = applyFiltersSort(tasks);
+    if (!items.length) {
+      list.innerHTML = `<div style="padding: var(--space-8); text-align:center; color: var(--fg-muted)">
+        Không có đầu việc phù hợp bộ lọc.
+      </div>`;
+      return;
+    }
+    list.innerHTML = items.map((t, idx) => `
+      <div class="checkin ${t.blocked ? 'is-blocked' : ''}" data-id="${t.id}">
+        <div class="checkin-task checkin-task-link" data-open="${t.id}" title="Xem chi tiết công việc">
+          ${t.blocked ? '<svg class="blocker-mark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--status-over)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="var(--status-over)"/></svg>' : ''}
+          ${t.title}
+          <svg class="checkin-task-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+        <div class="checkin-meta">
+          <span class="proj">${t.proj}</span>
+          ${priorityChip(t.priority)}
+          <span class="sep">·</span>
+          <span>${t.dueText}</span>
+          <span class="sep">·</span>
+          <span>Ước lượng ${t.est}h</span>
+          <span class="sep">·</span>
+          <span>Đã làm hôm nay <strong style="color:var(--fg-default)">${t.todayHours}h</strong></span>
+        </div>
+        <div class="checkin-scurve">${miniScurve(t.planPct, t.pct, 140, 38)}</div>
+
+        <div class="checkin-controls">
+          <div class="checkin-pct-wrap">
+            <span class="ctrl-lbl">% hôm nay</span>
+            <input type="range" min="0" max="100" step="5" value="${t.pct}" class="slider" data-pct="${t.id}"/>
+            <span class="checkin-pct-out" data-pct-out="${t.id}">${t.pct}%</span>
+          </div>
+          <input class="input-hours" type="number" min="0" max="12" step="0.25" value="${t.todayHours}" data-hours="${t.id}" placeholder="giờ" title="Số giờ làm hôm nay"/>
+          <input class="input input-note" placeholder="Ghi chú 1 dòng…" value="${t.note || ''}" data-note="${t.id}"/>
+          <button class="blocker-toggle ${t.blocked ? 'is-on' : ''}" data-block="${t.id}" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+            ${t.blocked ? 'Đang vướng' : 'Cờ vướng'}
+          </button>
+          <button class="btn btn-primary btn-sm" data-save="${t.id}" style="height:34px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            Lưu check-in
+          </button>
+        </div>
+      </div>
+    `).join('');
+
+    // Wire interactions
+    list.querySelectorAll('input[type=range][data-pct]').forEach(s => {
+      s.addEventListener('input', () => {
+        const out = list.querySelector(`[data-pct-out="${s.dataset.pct}"]`);
+        if (out) out.textContent = s.value + '%';
+      });
+    });
+    list.querySelectorAll('.blocker-toggle').forEach(b => {
+      b.addEventListener('click', () => {
+        b.classList.toggle('is-on');
+        const on = b.classList.contains('is-on');
+        b.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+          ${on ? 'Đang vướng' : 'Cờ vướng'}`;
+        b.closest('.checkin').classList.toggle('is-blocked', on);
+        const taskName = b.closest('.checkin').querySelector('.checkin-task');
+        const existing = taskName.querySelector('.blocker-mark');
+        if (on && !existing) {
+          taskName.insertAdjacentHTML('afterbegin', '<svg class="blocker-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--status-over)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="var(--status-over)"/></svg>');
+        } else if (!on && existing) existing.remove();
+      });
+    });
+    list.querySelectorAll('[data-save]').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.save;
+        const pct = list.querySelector(`[data-pct="${id}"]`).value;
+        const hours = list.querySelector(`[data-hours="${id}"]`).value;
+        const blocked = list.querySelector(`[data-block="${id}"]`).classList.contains('is-on');
+        const now = new Date();
+        const stamp = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth()+1).padStart(2,'0')} · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        showToast({
+          title: 'Đã ghi nhận check-in',
+          msg: `${id} · ${pct}% · ${hours}h${blocked ? ' · BLOCKER bật' : ''} · mốc ${stamp}`,
+          kind: blocked ? 'warn' : 'ok'
+        });
+      });
+    });
+
+    // Open detail drawer when clicking the task title
+    list.querySelectorAll('[data-open]').forEach(el => {
+      el.addEventListener('click', () => openDrawer(el.dataset.open));
+    });
+  }
+  renderCheckins();
+
+  // Filter pills (deadline)
+  document.querySelectorAll('#deadline-filter .filter-pill').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#deadline-filter .filter-pill').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      filterDl = b.dataset.dl;
+      renderCheckins();
+    });
+  });
+  
+  const projWrap = document.getElementById('proj-wrap');
+  const projBtn = document.getElementById('proj-btn');
+  const projPop = document.getElementById('proj-pop');
+  const projLabel = document.getElementById('proj-label');
+  if (projBtn && projPop) {
+    projBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      projPop.classList.toggle('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!projWrap.contains(e.target)) projPop.classList.remove('is-open');
+    });
+    projPop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('click', () => {
+        projPop.querySelectorAll('.menu-item').forEach(x => {
+          x.classList.remove('is-active');
+          const ic = x.querySelector('svg');
+          if (ic) ic.style.opacity = '0';
+        });
+        m.classList.add('is-active');
+        const ic = m.querySelector('svg');
+        if (ic) ic.style.opacity = '1';
+        filterProj = m.dataset.proj;
+        projLabel.textContent = m.dataset.proj === 'all' ? 'Mọi dự án' : m.dataset.proj;
+        projPop.classList.remove('is-open');
+        renderCheckins();
+      });
+    });
+  }
+
+  // Sort menu
+  const sortBtn = document.getElementById('sort-btn');
+  const sortPop = document.getElementById('sort-pop');
+  if (sortBtn && sortPop) {
+    sortBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sortPop.classList.toggle('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!sortPop.contains(e.target) && e.target !== sortBtn) sortPop.classList.remove('is-open');
+    });
+    sortPop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('click', () => {
+        sortPop.querySelectorAll('.menu-item').forEach(x => x.classList.remove('is-active'));
+        m.classList.add('is-active');
+        sortBy = m.dataset.sort;
+        sortPop.classList.remove('is-open');
+        renderCheckins();
+      });
+    });
+  }
+
+  // ─── Task detail drawer (same pattern as Giao việc & Theo dõi) ───────────
+  const drawer = document.getElementById('drawer');
+  const scrim = document.getElementById('drawer-scrim');
+  const drawerCloseBtn = document.getElementById('drawer-close');
+  const drawerBody = document.getElementById('drawer-body');
+  let activeTaskId = null;
+  let activePane = 'overview';
+
+  const priLabel = { high: 'Ưu tiên cao', medium: 'Ưu tiên trung bình', low: 'Ưu tiên thấp' };
+  const priChipCls = { high: 'chip-priority-high', medium: 'chip-priority-medium', low: 'chip-priority-low' };
+
+  function openDrawer(id) {
+    activeTaskId = id;
+    activePane = 'overview';
+    document.querySelectorAll('#drawer-tabs .tab').forEach(t => t.classList.toggle('is-active', t.dataset.pane === 'overview'));
+    drawer.classList.add('is-open');
+    scrim.classList.add('is-open');
+    renderDrawer();
+  }
+  function closeDrawer() {
+    drawer.classList.remove('is-open');
+    scrim.classList.remove('is-open');
+  }
+  drawerCloseBtn.addEventListener('click', closeDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+  // Footer "Chỉnh sửa" → mở biểu mẫu chỉnh sửa đầu việc
+  const drawerEditBtn = document.getElementById('drawer-edit');
+  if (drawerEditBtn) {
+    drawerEditBtn.addEventListener('click', () => {
+      if (typeof openAssignTaskModal === 'function') {
+        if (isAdmin()) {
+          openAssignTaskModal({ assigner: currentUser.name });
+        } else {
+          const acct = currentAccount();
+          openAssignTaskModal({ assigner: acct.name, lockPerson: { id: currentUser.id, name: currentUser.name, role: currentUser.role, groupId: currentUser.groupId, groupName: currentUser.groupName } });
+        }
+      } else if (typeof showToast === 'function') {
+        showToast({ title: 'Chỉnh sửa đầu việc', msg: `Mở biểu mẫu chỉnh sửa ${activeTaskId || ''}`, kind: 'info' });
+      }
+    });
+  }
+
+  document.querySelectorAll('#drawer-tabs .tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('#drawer-tabs .tab').forEach(x => x.classList.remove('is-active'));
+      t.classList.add('is-active');
+      activePane = t.dataset.pane;
+      renderDrawer();
+    });
+  });
+
+  function renderDrawer() {
+    const t = tasks.find(x => x.id === activeTaskId);
+    if (!t) return;
+    document.getElementById('drawer-id').textContent = t.id;
+    document.getElementById('drawer-title').textContent = t.title;
+    if (activePane === 'overview') drawerBody.innerHTML = drawerOverview(t);
+    else if (activePane === 'progress') drawerBody.innerHTML = drawerProgress(t);
+    else if (activePane === 'discussion') drawerBody.innerHTML = drawerDiscussion(t);
+    else drawerBody.innerHTML = drawerHistory(t);
+  }
+
+  function drawerOverview(t) {
+    const blockedBanner = t.blocked ? `
+      <div class="row gap-3" style="padding: var(--space-3); background: var(--status-over-bg); border-radius: var(--r-md); margin-bottom: var(--space-4); align-items:flex-start">
+        <svg style="color: var(--status-over); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+        <div>
+          <div class="strong" style="color: var(--status-over-fg)">Đang bị vướng — cần xử lý để tiếp tục</div>
+          <div class="t-body-sm" style="color: var(--status-over-fg); opacity: 0.85; margin-top: 2px">Báo cáo bởi ${currentUser.name} · 28/05/2026 · 09:32</div>
+        </div>
+      </div>` : '';
+    const behind = t.pct < t.planPct;
+    const assigner = { name: 'Dương Văn Lưu', role: 'Tổ trưởng Tổ thiết kế', avatar: 'avatar-c2', initials: 'VL' };
+    return `
+      ${blockedBanner}
+      <div class="row gap-3 mb-4" style="align-items:center">
+        <div class="avatar avatar-lg ${currentUser.avatar}">${currentUser.initials}</div>
+        <div style="flex:1">
+          <div class="strong t-h3" style="font-size: var(--fs-18)">${currentUser.name}</div>
+          <div class="muted t-body-sm">${currentUser.role} · phụ trách <strong>100%</strong></div>
+        </div>
+        <button class="btn btn-blue btn-sm">Giao lại</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row-spread" style="align-items:center">
+        <div class="row gap-3" style="align-items:center; min-width:0">
+          <div class="avatar avatar-sm ${assigner.avatar}">${assigner.initials}</div>
+          <div style="min-width:0">
+            <div class="t-overline">Nhân sự giao việc</div>
+            <div class="strong t-body-sm" style="white-space:nowrap">${assigner.name} · <span class="muted" style="font-weight:400">${assigner.role}</span></div>
+          </div>
+        </div>
+        <div class="muted t-body-sm" style="white-space:nowrap">Đã giao 25/05/2026</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-4)">
+        <div>
+          <div class="t-overline">Ước lượng</div>
+          <div class="t-h2 tnum mt-2">${t.est}h</div>
+        </div>
+        <div>
+          <div class="t-overline">Đã làm hôm nay</div>
+          <div class="t-h2 tnum mt-2">${t.todayHours}h</div>
+        </div>
+        <div>
+          <div class="t-overline">Mức ưu tiên</div>
+          <div class="mt-2"><span class="chip-priority ${priChipCls[t.priority]}">${priLabel[t.priority]}</span></div>
+        </div>
+        <div>
+          <div class="t-overline">Hạn chót</div>
+          <div class="t-h2 tnum mt-2" style="font-size: var(--fs-18)">${t.dueText}</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="t-overline mb-3">Tiến độ tổng</div>
+        <div class="row gap-3" style="align-items:center">
+          <div class="bar bar-brand" style="flex:1; min-width:0; height: 10px"><span style="width:${t.pct}%"></span></div>
+          <div class="strong tnum" style="font-size: var(--fs-20); font-family: var(--font-display); font-weight: 700">${t.pct}%</div>
+        </div>
+        <div class="muted t-body-sm mt-2">Kế hoạch ${t.planPct}% · ${behind ? `<strong style="color: var(--status-warn)">chậm ${t.planPct - t.pct}%</strong> so với kế hoạch` : `<strong style="color: var(--status-ok)">đúng kế hoạch</strong>`}</div>
+        ${t.note ? `<div class="t-body-sm mt-3" style="padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--r-md); color: var(--fg-default)">${t.note}</div>` : ''}
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="t-overline mb-2">Dự án &amp; phân loại</div>
+        <div class="row gap-2 mb-2" style="flex-wrap:wrap">
+          <span class="pill pill-neutral">${t.proj}</span>
+          <span class="pill pill-info">Project</span>
+          <span class="chip-priority ${priChipCls[t.priority]}">${priLabel[t.priority]}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function drawerProgress(t) {
+    const w = 480, h = 220;
+    const pts = 60;
+    const plan = [], actual = [];
+    const ratio = t.planPct > 0 ? Math.min(1, t.pct / t.planPct) : 0;
+    for (let i = 0; i <= pts; i++) {
+      const tn = i / pts;
+      const ease = tn < 0.5 ? 2*tn*tn : 1 - Math.pow(-2*tn + 2, 2)/2;
+      const py = (1 - ease * (t.planPct / 100));
+      const ay = (1 - ease * (t.pct / 100));
+      const x = tn * (w - 40) + 30;
+      plan.push(`${x.toFixed(2)},${(py * (h - 50) + 20).toFixed(2)}`);
+      if (tn <= ratio) actual.push(`${x.toFixed(2)},${(ay * (h - 50) + 20).toFixed(2)}`);
+    }
+    const lastA = actual[actual.length - 1] || '';
+    const [lx, ly] = lastA.split(',');
+
+    const history = [
+      { date: '28/05/2026 · 09:15', who: currentUser.name, pct: t.pct, note: `Check-in hôm nay · +${t.todayHours}h` },
+      { date: '27/05/2026 · 17:40', who: currentUser.name, pct: Math.max(0, t.pct - 15), note: 'Cập nhật tiến độ cuối ngày' },
+      { date: '26/05/2026 · 14:00', who: currentUser.name, pct: Math.max(0, t.pct - 30), note: 'Bắt đầu triển khai đầu việc' },
+      { date: '25/05/2026 · 09:00', who: 'Trưởng bộ phận (giao việc)', pct: 0, note: `Giao việc · est ${t.est}h · hạn ${t.dueText}` },
+    ];
+
+    return `
+      <div class="card" style="padding: var(--space-4); box-shadow:none">
+        <div class="row-spread mb-3">
+          <div>
+            <div class="t-overline">S-curve · kế hoạch ↔ thực tế</div>
+            <div class="muted t-body-sm">Kỳ: 25/05 → 28/05</div>
+          </div>
+          <div class="row gap-3 t-body-sm muted">
+            <span class="row gap-2"><span style="width:14px; height:2px; background: var(--ptsc-navy-700); display:inline-block"></span>Thực tế</span>
+            <span class="row gap-2"><span style="width:14px; border-top:1.5px dashed var(--n-400); display:inline-block; height:0"></span>Kế hoạch</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" style="width: 100%; height: auto">
+          <line x1="30" y1="${h-30}" x2="${w-10}" y2="${h-30}" stroke="var(--border-default)" stroke-width="1"/>
+          <line x1="30" y1="20" x2="30" y2="${h-30}" stroke="var(--border-default)" stroke-width="1"/>
+          <text x="12" y="${h-30}" font-size="10" fill="var(--fg-muted)">0%</text>
+          <text x="2" y="20" font-size="10" fill="var(--fg-muted)">100%</text>
+          <text x="30" y="${h-12}" font-size="10" fill="var(--fg-muted)">25/05</text>
+          <text x="${w-50}" y="${h-12}" font-size="10" fill="var(--fg-muted)">28/05</text>
+          <polyline points="${plan.join(' ')}" fill="none" stroke="var(--n-400)" stroke-width="2" stroke-dasharray="4 4"/>
+          <polyline points="${actual.join(' ')}" fill="none" stroke="var(--ptsc-navy-700)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${lastA ? `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--ptsc-navy-700)" stroke="#fff" stroke-width="2"/>` : ''}
+        </svg>
+      </div>
+
+      <div class="mt-6">
+        <div class="t-overline mb-3">Lịch sử % hoàn thành theo ngày (không sửa lùi được)</div>
+        ${history.map((hi, i) => `
+          <div class="row gap-3" style="padding: var(--space-3) 0; border-bottom: 1px solid var(--border-default); align-items: flex-start">
+            <div style="width: 36px; text-align:right">
+              <div class="strong tnum">${hi.pct}%</div>
+              ${i < history.length - 1 ? `<div class="t-body-sm" style="color: var(--status-ok); font-size: 10px">${hi.pct - history[i+1].pct > 0 ? '+' + (hi.pct - history[i+1].pct) : '—'}</div>` : ''}
+            </div>
+            <div style="flex:1; min-width: 0">
+              <div class="strong t-body-sm">${hi.who}</div>
+              <div class="muted t-body-sm">${hi.note}</div>
+            </div>
+            <div class="muted" style="font-size: 11px; font-family: var(--font-mono); white-space:nowrap">${hi.date}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function drawerDiscussion(t) {
+    return `
+      <div>
+        <div class="thread-system"><span class="dot"></span><strong>Trưởng bộ phận</strong> đã giao việc cho ${currentUser.name} · 25/05/2026 · 09:00</div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm avatar-c4">QL</div>
+          <div class="body">
+            <div class="head-line"><span class="who">Trưởng bộ phận</span><span class="when">25/05 · 09:02</span></div>
+            <div class="text">Em làm gói này nhé, bám sát hạn <strong>${t.dueText}</strong>. Có gì vướng báo lại ngay.</div>
+          </div>
+        </div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${currentUser.avatar}">${currentUser.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${currentUser.name}</span><span class="when">25/05 · 09:14</span></div>
+            <div class="text">Em nhận việc. Ước lượng khoảng ${t.est}h, sẽ cập nhật tiến độ hằng ngày.</div>
+          </div>
+        </div>
+
+        ${t.blocked ? `
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${currentUser.avatar}">${currentUser.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${currentUser.name}</span><span class="when">28/05 · 09:30</span></div>
+            <div class="text">Đầu việc đang bị vướng tài nguyên, em đã bật cờ. <span class="mention">@Trưởng bộ phận</span> hỗ trợ điều phối giúp em.</div>
+          </div>
+        </div>
+        <div class="thread-system"><span class="dot"></span>Cờ <strong style="color:var(--status-over)">Blocker</strong> được bật bởi ${currentUser.name} · 28/05 · 09:32</div>
+        ` : `
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${currentUser.avatar}">${currentUser.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${currentUser.name}</span><span class="when">28/05 · 09:30</span></div>
+            <div class="text">Tiến độ hiện tại ${t.pct}%${t.note ? ' — ' + t.note : '.'}</div>
+          </div>
+        </div>
+        `}
+      </div>
+
+      <div class="mt-6">
+        <div class="composer">
+          <textarea class="textarea" placeholder="Viết bình luận… (@ để nhắc tên)"></textarea>
+          <button class="btn-icon" aria-label="Đính kèm" style="height: 40px; align-self: flex-end">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11.05L12 20.4a5 5 0 1 1-7-7l8.5-8.5a3 3 0 0 1 4 4L9.5 16.5a1 1 0 1 1-1.4-1.4l7.5-7.5"/></svg>
+          </button>
+          <button class="btn btn-primary" style="height: 40px">Gửi</button>
+        </div>
+        <div class="muted t-body-sm mt-2" style="font-size: 11px">Thảo luận bất đồng bộ theo đầu việc · không phải app nhắn tin real-time</div>
+      </div>
+    `;
+  }
+
+  function drawerHistory(t) {
+    const log = [
+      ...(t.blocked ? [{ when: '28/05 · 09:32', who: currentUser.name, what: 'Bật cờ <strong style="color:var(--status-over)">Blocker</strong>' }] : []),
+      { when: '28/05 · 09:15', who: currentUser.name, what: `% Hoàn thành cập nhật → <strong>${t.pct}%</strong>` },
+      { when: '28/05 · 09:15', who: currentUser.name, what: `Log giờ <strong>+${t.todayHours}h</strong> hôm nay` },
+      { when: '27/05 · 17:40', who: currentUser.name, what: `% Hoàn thành → <strong>${Math.max(0, t.pct - 15)}%</strong>` },
+      { when: '25/05 · 09:00', who: 'Trưởng bộ phận', what: `Tạo việc · giao cho <strong>${currentUser.name}</strong> · est <strong>${t.est}h</strong> · hạn <strong>${t.dueText}</strong>` },
+    ];
+    return `
+      <div class="t-overline mb-4">Nhật ký thay đổi · trộn cùng dòng thời gian</div>
+      ${log.map(hi => `
+        <div class="row gap-3" style="padding: var(--space-3) 0; border-bottom: 1px solid var(--border-default); align-items: flex-start">
+          <div class="muted" style="font-size: 11px; font-family: var(--font-mono); width: 100px; flex-shrink: 0; padding-top: 2px">${hi.when}</div>
+          <div style="flex: 1; min-width: 0">
+            <div class="strong t-body-sm">${hi.who}</div>
+            <div class="t-body-sm muted">${hi.what}</div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+</script>
+</body>
+</html>

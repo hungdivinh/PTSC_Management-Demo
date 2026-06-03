@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>KPI của tôi · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  .m4-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1100px) { .m4-grid { grid-template-columns: 1fr; } }
+
+  /* Trend chart */
+  .trend-chart {
+    width: 100%;
+    height: 280px;
+    display: block;
+  }
+  .axis-line { stroke: var(--border-default); stroke-width: 1; }
+  .axis-label { fill: var(--fg-muted); font-size: 11px; font-family: var(--font-body); }
+  .threshold-line { stroke: var(--n-200); stroke-dasharray: 3 4; stroke-width: 1;}
+  .threshold-label { fill: var(--fg-subtle); font-size: 10px; font-family: var(--font-body); }
+  .trend-fill { fill: url(#trend-fill); }
+  .trend-line { fill: none; stroke: var(--ptsc-navy-700); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .trend-line.draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: draw 1100ms var(--ease-out) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .trend-point { fill: #fff; stroke: var(--ptsc-navy-700); stroke-width: 2; transition: r var(--dur-fast); }
+  .trend-point:hover { r: 7; }
+  .trend-point-current { fill: var(--ptsc-navy-700); }
+  .trend-label-current {
+    fill: var(--ptsc-navy-700);
+    font-weight: var(--fw-bold);
+    font-size: 13px;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* History table row coloring */
+  .row-current { background: var(--ptsc-cyan-100); }
+  .row-current td { font-weight: var(--fw-semibold); }
+
+  /* Distribution bars (per-criterion breakdown) */
+  .crit-line {
+    display: grid;
+    grid-template-columns: 28px 1fr 100px 60px;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 8px 0;
+    font-size: var(--fs-13);
+  }
+  .crit-line .name { color: var(--fg-default); }
+  .crit-line .name .w { color: var(--fg-muted); font-size: 11px;}
+  .crit-line .score-bar {
+    height: 6px; background: var(--n-150); border-radius: var(--r-pill); overflow:hidden;
+  }
+  .crit-line .score-bar > span {
+    display: block; height: 100%; background: var(--ptsc-navy-700);
+    border-radius: var(--r-pill);
+    transition: width 600ms var(--ease-out);
+  }
+  .crit-line .tnum-score { text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); color: var(--fg-strong);}
+  .crit-line .tc {
+    width: 28px; height: 24px;
+    border-radius: var(--r-xs);
+    background: var(--bg-sunken);
+    color: var(--fg-muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: var(--fw-bold);
+  }
+
+  /* Interactive trend chart */
+  .trend-point { cursor: pointer; }
+  .chart-tip {
+    position: fixed; z-index: 9999; pointer-events: none;
+    background: var(--ptsc-navy-900, #0F1E48); color: #fff;
+    padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28); max-width: 240px;
+    opacity: 0; transform: translateY(4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .chart-tip.is-on { opacity: 1; transform: translateY(0); }
+  .chart-tip .tt-title { font-weight: 600; margin-bottom: 2px; font-family: var(--font-display); }
+  .chart-tip .tt-row { color: rgba(255,255,255,0.82); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">KPI của tôi</h1>
+      <p class="page-sub" id="dynamic-kpi-sub">Phạm Tuấn Anh · POS000479 · 12 kỳ gần nhất</p>
+    </div>
+    <div class="page-actions">
+      <select class="select" style="width:auto; height:36px">
+        <option>12 tháng gần nhất</option>
+        <option>24 tháng gần nhất</option>
+        <option>Toàn bộ lịch sử</option>
+      </select>
+      <button class="btn btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Xuất lịch sử (XLSX)
+      </button>
+    </div>
+  </div>
+
+  <div class="m4-grid">
+    <!-- LEFT: trend chart + history table -->
+    <div class="col gap-6">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Xu hướng điểm Y — 12 kỳ gần nhất</div>
+            <div class="card-sub">Biểu đồ chỉ tính các kỳ đã chốt</div>
+          </div>
+          <div class="row gap-3 t-body-sm muted">
+            <span class="row gap-2"><span style="width:12px; height:2px; background: var(--ptsc-navy-700); display:inline-block; border-radius:1px"></span>Điểm Y</span>
+            <span class="row gap-2"><span style="width:12px; height:1px; background: var(--n-200); display:inline-block; border-top:1px dashed var(--fg-subtle)"></span>Ngưỡng Xuất sắc (90)</span>
+          </div>
+        </div>
+
+        <!-- SVG line chart -->
+        <svg class="trend-chart" viewBox="0 0 720 280" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#24397A" stop-opacity="0.18"/>
+              <stop offset="1" stop-color="#24397A" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Axes/grid -->
+          <line class="axis-line" x1="40" y1="240" x2="700" y2="240"/>
+          <line class="axis-line" x1="40" y1="20" x2="40" y2="240"/>
+          <!-- Y labels: 60, 70, 80, 90, 100 → map 100=20, 60=240 -->
+          <line class="threshold-line" x1="40" y1="65" x2="700" y2="65"/>
+          <text class="threshold-label" x="42" y="60">90 · Xuất sắc</text>
+          <line class="threshold-line" x1="40" y1="120" x2="700" y2="120"/>
+          <text class="threshold-label" x="42" y="115">80 · Tốt</text>
+          <line class="threshold-line" x1="40" y1="175" x2="700" y2="175"/>
+          <text class="threshold-label" x="42" y="170">70 · Khá</text>
+
+          <text class="axis-label" x="22" y="245">60</text>
+          <text class="axis-label" x="22" y="180">70</text>
+          <text class="axis-label" x="22" y="125">80</text>
+          <text class="axis-label" x="22" y="70">90</text>
+          <text class="axis-label" x="22" y="25">100</text>
+
+          <!-- X labels: months -->
+          <g>
+            <text class="axis-label" x="65"  y="262">Th 6</text>
+            <text class="axis-label" x="120" y="262">Th 7</text>
+            <text class="axis-label" x="175" y="262">Th 8</text>
+            <text class="axis-label" x="230" y="262">Th 9</text>
+            <text class="axis-label" x="282" y="262">Th 10</text>
+            <text class="axis-label" x="337" y="262">Th 11</text>
+            <text class="axis-label" x="392" y="262">Th 12</text>
+            <text class="axis-label" x="447" y="262">Th 1</text>
+            <text class="axis-label" x="502" y="262">Th 2</text>
+            <text class="axis-label" x="557" y="262">Th 3</text>
+            <text class="axis-label" x="612" y="262">Th 4</text>
+            <text class="axis-label" x="660" y="262">Th 5</text>
+          </g>
+
+          <!-- Data path. y = 240 - (score-60)*5.5  →  60:240, 100:20  -->
+          <!-- scores: 82, 85, 84, 87, 89, 86, 91, 88, 90, 92, 92.4, 94.7 -->
+          <!-- (60→240, 82→119, 85→102.5, 84→108, 87→91.5, 89→80.5, 86→97, 91→69.5, 88→86, 90→75, 92→64, 92.4→61.8, 94.7→49.15) -->
+          <path class="trend-fill"
+                d="M70,119 L125,102.5 L180,108 L235,91.5 L290,80.5 L345,97 L400,69.5 L455,86 L510,75 L565,64 L620,61.8 L670,49.15 L670,240 L70,240 Z"/>
+          <path class="trend-line draw"
+                d="M70,119 L125,102.5 L180,108 L235,91.5 L290,80.5 L345,97 L400,69.5 L455,86 L510,75 L565,64 L620,61.8 L670,49.15"/>
+          <!-- Points -->
+          <g>
+            <circle class="trend-point" cx="70"  cy="119"  r="4.5"/>
+            <circle class="trend-point" cx="125" cy="102.5" r="4.5"/>
+            <circle class="trend-point" cx="180" cy="108" r="4.5"/>
+            <circle class="trend-point" cx="235" cy="91.5" r="4.5"/>
+            <circle class="trend-point" cx="290" cy="80.5" r="4.5"/>
+            <circle class="trend-point" cx="345" cy="97" r="4.5"/>
+            <circle class="trend-point" cx="400" cy="69.5" r="4.5"/>
+            <circle class="trend-point" cx="455" cy="86" r="4.5"/>
+            <circle class="trend-point" cx="510" cy="75" r="4.5"/>
+            <circle class="trend-point" cx="565" cy="64" r="4.5"/>
+            <circle class="trend-point" cx="620" cy="61.8" r="4.5"/>
+            <circle class="trend-point trend-point-current" cx="670" cy="49.15" r="6"/>
+            <text class="trend-label-current" x="678" y="44">94,7</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="card" style="padding:0">
+        <div class="card-header" style="padding: var(--space-5) var(--space-6); margin: 0; border-bottom: 1px solid var(--border-default)">
+          <div>
+            <div class="card-title">Lịch sử KPI</div>
+            <div class="card-sub">Click một kỳ để xem cách tính chi tiết</div>
+          </div>
+        </div>
+        <table class="table" style="table-layout: fixed; width: 100%">
+          <colgroup>
+            <col style="width: 10%"/>
+            <col style="width: 16%"/>
+            <col style="width: 10%"/>
+            <col style="width: 16%"/>
+            <col style="width: 12%"/>
+            <col style="width: 18%"/>
+            <col style="width: 18%"/>
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Kỳ</th>
+              <th>TC1 · Hoàn thành</th>
+              <th>Tổng Y</th>
+              <th>Xếp loại</th>
+              <th>Hệ số KPI</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-current">
+              <td>05 / 2026</td>
+              <td class="tnum" id="table-tc1-current">9,4</td>
+              <td class="tnum" id="table-kpi-current"><strong>94,7</strong></td>
+              <td id="table-rating-current"><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+              <td class="tnum" id="table-coef-current">1,20</td>
+              <td><span class="pill pill-info"><span class="dot"></span>Đang đánh giá</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>04 / 2026</td>
+              <td class="tnum">9,2</td>
+              <td class="tnum">92,4</td>
+              <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+              <td class="tnum">1,15</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>03 / 2026</td>
+              <td class="tnum">9,2</td>
+              <td class="tnum">92,0</td>
+              <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+              <td class="tnum">1,15</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>02 / 2026</td>
+              <td class="tnum">9,0</td>
+              <td class="tnum">90,0</td>
+              <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+              <td class="tnum">1,10</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>01 / 2026</td>
+              <td class="tnum">8,8</td>
+              <td class="tnum">88,0</td>
+              <td><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></td>
+              <td class="tnum">1,05</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>12 / 2025</td>
+              <td class="tnum">9,1</td>
+              <td class="tnum">91,0</td>
+              <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+              <td class="tnum">1,10</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+            <tr>
+              <td>11 / 2025</td>
+              <td class="tnum">8,6</td>
+              <td class="tnum">86,0</td>
+              <td><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></td>
+              <td class="tnum">1,00</td>
+              <td><span class="pill pill-ok"><span class="dot"></span>Đã chốt</span></td>
+              <td><a href="#" class="t-body-sm">Chi tiết →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT: current period breakdown -->
+    <div class="col gap-6">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Chi tiết theo kỳ</div>
+            <div class="card-sub" id="breakdown-sub">Tháng 05 / 2026 · Đang đánh giá</div>
+          </div>
+          <select class="select" id="period-select" style="width:auto"></select>
+        </div>
+        <div class="row gap-4 mb-4" style="align-items:baseline">
+          <div class="t-display tnum" id="right-kpi-current" style="font-size: 60px">94,7</div>
+          <span class="pill pill-rating-excellent" id="right-rating-current"><span class="dot"></span>Xuất sắc</span>
+        </div>
+        <div id="criteria-breakdown-list">
+          <div class="crit-line">
+            <div class="tc">TC1</div>
+            <div class="name">Hoàn thành công việc <div class="w">Trọng số 6</div></div>
+            <div class="score-bar"><span style="width:94%"></span></div>
+            <div class="tnum-score">9,4</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC2</div>
+            <div class="name">Chấp hành nội quy, quy chế, quy định của Công ty <div class="w">Trọng số 1,5</div></div>
+            <div class="score-bar"><span style="width:90%"></span></div>
+            <div class="tnum-score">9,0</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC3</div>
+            <div class="name">Khả năng làm việc độc lập, làm việc cường độ cao <div class="w">Trọng số 0,5</div></div>
+            <div class="score-bar"><span style="width:96%"></span></div>
+            <div class="tnum-score">9,6</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC4</div>
+            <div class="name">Quản lý nhóm, làm việc nhóm; hợp tác, sáng tạo <div class="w">Trọng số 0,5</div></div>
+            <div class="score-bar"><span style="width:90%"></span></div>
+            <div class="tnum-score">9,0</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC5</div>
+            <div class="name">Nhận điều động công tác, công việc <div class="w">Trọng số 0,5</div></div>
+            <div class="score-bar"><span style="width:85%"></span></div>
+            <div class="tnum-score">8,5</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC6</div>
+            <div class="name">Gắn bó lâu dài <div class="w">Trọng số 0,5</div></div>
+            <div class="score-bar"><span style="width:100%"></span></div>
+            <div class="tnum-score">10,0</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC7</div>
+            <div class="name">Tham gia đào tạo <div class="w">Trọng số 0,5</div></div>
+            <div class="score-bar"><span style="width:80%"></span></div>
+            <div class="tnum-score">8,0</div>
+          </div>
+          <div class="crit-line">
+            <div class="tc">TC8</div>
+            <div class="name">Tổ chức / hướng dẫn đào tạo <div class="w">Trọng số 1</div></div>
+            <div class="score-bar"><span style="width:85%"></span></div>
+            <div class="tnum-score">8,5</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Người đánh giá</div>
+            <div class="card-sub">Quy trình đánh giá kỳ 05/2026</div>
+          </div>
+        </div>
+        <div class="col gap-3">
+          <div class="row gap-3" style="align-items:center">
+            <div class="avatar avatar-c2">PT</div>
+            <div style="flex:1">
+              <div class="t-body-sm strong">Phạm Đức Trung</div>
+              <div class="muted t-body-sm">Phó Giám đốc · Đã chốt 28/05</div>
+            </div>
+            <span class="pill pill-ok"><span class="dot"></span>Hoàn tất</span>
+          </div>
+          <div class="row gap-3" style="align-items:center">
+            <div class="avatar avatar-c4">HR</div>
+            <div style="flex:1">
+              <div class="t-body-sm strong">Phòng Nhân sự</div>
+              <div class="muted t-body-sm">HR · Phúc tra · Hạn 02/06</div>
+            </div>
+            <span class="pill pill-info"><span class="dot"></span>Đang xử lý</span>
+          </div>
+        </div>
+        <div class="row gap-3 mt-4 t-body-sm" style="padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--r-sm)">
+          <svg style="color:var(--fg-muted); flex-shrink:0; margin-top:2px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01"/><path d="M11 12h1v4h1"/></svg>
+          <div class="muted">Nếu bạn không đồng ý với điểm chốt, có quyền phúc tra qua HR trong 2 ngày làm việc kể từ khi PGĐ ký.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  // 1. Determine active viewed user from localStorage or default to logged-in user (Pham Tuan Anh)
+  let currentUser = null;
+  try {
+    const stored = localStorage.getItem('PTSC_VIEWED_USER');
+    if (stored) currentUser = JSON.parse(stored);
+  } catch(e) {}
+
+  if (!currentUser) {
+    currentUser = defaultViewedUser();
+  }
+
+  // 2. Mount the shell
+  mountShell({ active: 'kpi-cua-toi', crumbs: ['Hiệu suất · KPI', 'KPI của tôi'] });
+
+  // 3. Update dynamic content in newly mounted elements
+  const subEl = document.getElementById('dynamic-kpi-sub');
+  if (subEl) {
+    subEl.textContent = `${currentUser.name} · ${currentUser.id} · ${currentUser.groupName} · 12 kỳ gần nhất`;
+  }
+
+  // Update history table cells
+  const tc1Current = document.getElementById('table-tc1-current');
+  const kpiCurrent = document.getElementById('table-kpi-current');
+  const ratingCurrent = document.getElementById('table-rating-current');
+  const coefCurrent = document.getElementById('table-coef-current');
+  
+  const rating = kpiRating(currentUser.kpi);
+  const tc1Val = (currentUser.kpi / 10).toFixed(1).replace('.', ',');
+  const coefVal = currentUser.kpi >= 95 ? '1,20' : currentUser.kpi >= 90 ? '1,15' : currentUser.kpi >= 80 ? '1,05' : '1,00';
+
+  if (tc1Current) tc1Current.textContent = tc1Val;
+  if (kpiCurrent) kpiCurrent.innerHTML = `<strong>${currentUser.kpi.toString().replace('.', ',')}</strong>`;
+  if (ratingCurrent) {
+    ratingCurrent.innerHTML = `<span class="pill ${rating.cls}"><span class="dot"></span>${rating.label}</span>`;
+  }
+  if (coefCurrent) coefCurrent.textContent = coefVal;
+
+  // Update S-curve SVG line to dynamically bend to match the user's real KPI score
+  const trendPoint = document.querySelector('.trend-point-current');
+  const trendText = document.querySelector('.trend-label-current');
+  if (trendPoint && trendText) {
+    const cy = 240 - (currentUser.kpi - 60) * 5.5;
+    trendPoint.setAttribute('cy', cy);
+    trendText.setAttribute('y', cy - 5);
+    trendText.textContent = currentUser.kpi.toString().replace('.', ',');
+    
+    const trendLine = document.querySelector('.trend-line');
+    const trendFill = document.querySelector('.trend-fill');
+    if (trendLine && trendFill) {
+      const lineParts = trendLine.getAttribute('d').split(' ');
+      lineParts[lineParts.length - 1] = `L670,${cy.toFixed(2)}`;
+      trendLine.setAttribute('d', lineParts.join(' '));
+      
+      const fillParts = trendFill.getAttribute('d').split(' ');
+      fillParts[fillParts.length - 4] = `L670,${cy.toFixed(2)}`;
+      trendFill.setAttribute('d', fillParts.join(' '));
+    }
+  }
+
+  // Update Right side details
+  const rightKpiEl = document.getElementById('right-kpi-current');
+  const rightRatingEl = document.getElementById('right-rating-current');
+  if (rightKpiEl) rightKpiEl.textContent = currentUser.kpi.toString().replace('.', ',');
+  if (rightRatingEl) {
+    rightRatingEl.className = `pill ${rating.cls}`;
+    rightRatingEl.innerHTML = `<span class="dot"></span>${rating.label}`;
+  }
+
+  const CRITERIA = [
+    { code: 'TC1', name: 'Hoàn thành công việc',                              weight: '6',   shift:  0    },
+    { code: 'TC2', name: 'Chấp hành nội quy, quy chế, quy định của Công ty',  weight: '1,5', shift: -0.05 },
+    { code: 'TC3', name: 'Khả năng làm việc độc lập, làm việc cường độ cao',  weight: '0,5', shift:  0.15 },
+    { code: 'TC4', name: 'Quản lý nhóm, làm việc nhóm; hợp tác, sáng tạo',    weight: '0,5', shift: -0.05 },
+    { code: 'TC5', name: 'Nhận điều động công tác, công việc',                weight: '0,5', shift: -0.55 },
+    { code: 'TC6', name: 'Gắn bó lâu dài',                                    weight: '0,5', shift:  0.55 },
+    { code: 'TC7', name: 'Tham gia đào tạo',                                  weight: '0,5', shift: -1.05 },
+    { code: 'TC8', name: 'Tổ chức / hướng dẫn đào tạo',                       weight: '1',   shift: -0.55 }
+  ];
+
+  function renderBreakdown(score) {
+    const list = document.getElementById('criteria-breakdown-list');
+    if (!list) return;
+    const base = score / 10;
+    list.innerHTML = CRITERIA.map(c => {
+      let s = Math.min(10, Math.max(5, base + c.shift));
+      const scoreStr = s.toFixed(1).replace('.', ',');
+      const pct = Math.round(s * 10);
+      return `
+        <div class="crit-line">
+          <div class="tc">${c.code}</div>
+          <div class="name">${c.name} <div class="w">Trọng số ${c.weight}</div></div>
+          <div class="score-bar"><span style="width:${pct}%"></span></div>
+          <div class="tnum-score">${scoreStr}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── Periods (newest → oldest) — selectable via dropdown ──
+  const PERIODS = [
+    { sub: 'Tháng 05 / 2026', score: currentUser.kpi, current: true },
+    { sub: 'Tháng 04 / 2026', score: 92.4 },
+    { sub: 'Tháng 03 / 2026', score: 92.0 },
+    { sub: 'Tháng 02 / 2026', score: 90.0 },
+    { sub: 'Tháng 01 / 2026', score: 88.0 },
+    { sub: 'Tháng 12 / 2025', score: 91.0 },
+    { sub: 'Tháng 11 / 2025', score: 86.0 },
+    { sub: 'Tháng 10 / 2025', score: 89.0 },
+    { sub: 'Tháng 09 / 2025', score: 87.0 },
+    { sub: 'Tháng 08 / 2025', score: 84.0 },
+    { sub: 'Tháng 07 / 2025', score: 85.0 },
+    { sub: 'Tháng 06 / 2025', score: 82.0 },
+  ];
+
+  function showPeriod(p) {
+    const r = kpiRating(p.score);
+    const sStr = p.score.toString().replace('.', ',');
+    if (rightKpiEl) rightKpiEl.textContent = sStr;
+    if (rightRatingEl) { rightRatingEl.className = `pill ${r.cls}`; rightRatingEl.innerHTML = `<span class="dot"></span>${r.label}`; }
+    const sub = document.getElementById('breakdown-sub');
+    if (sub) sub.textContent = `${p.sub} · ${p.current ? 'Đang đánh giá' : 'Đã chốt'}`;
+    renderBreakdown(p.score);
+  }
+
+  const periodSelect = document.getElementById('period-select');
+  if (periodSelect) {
+    periodSelect.innerHTML = PERIODS.map((p, i) => `<option value="${i}">${p.sub}${p.current ? ' · hiện tại' : ''}</option>`).join('');
+    periodSelect.addEventListener('change', () => showPeriod(PERIODS[periodSelect.value]));
+  }
+  showPeriod(PERIODS[0]);
+
+  // ── Interactive trend chart: tooltip per period point ──
+  (function trendTooltips() {
+    const labels = ['Th6/2025','Th7/2025','Th8/2025','Th9/2025','Th10/2025','Th11/2025','Th12/2025','Th1/2026','Th2/2026','Th3/2026','Th4/2026','Th5/2026'];
+    const scores = [82, 85, 84, 87, 89, 86, 91, 88, 90, 92, 92.4, currentUser.kpi];
+    const pts = document.querySelectorAll('.trend-chart .trend-point');
+    pts.forEach((p, i) => {
+      const s = scores[i];
+      if (s == null) return;
+      const r = (typeof kpiRating === 'function') ? kpiRating(s).label : '';
+      const sStr = s.toString().replace('.', ',');
+      p.setAttribute('data-tip', `<div class='tt-title'>Kỳ ${labels[i]}</div><div class='tt-row'>Điểm Y: ${sStr}</div>${r ? `<div class='tt-row'>${r}</div>` : ''}`);
+    });
+
+    const tip = document.createElement('div');
+    tip.className = 'chart-tip';
+    document.body.appendChild(tip);
+    function position(x, y) {
+      const rc = tip.getBoundingClientRect();
+      let nx = x + 14, ny = y + 16;
+      if (nx + rc.width > window.innerWidth - 8) nx = x - rc.width - 14;
+      if (ny + rc.height > window.innerHeight - 8) ny = y - rc.height - 16;
+      tip.style.left = nx + 'px'; tip.style.top = ny + 'px';
+    }
+    document.addEventListener('mouseover', (e) => {
+      const t = e.target.closest && e.target.closest('[data-tip]');
+      if (!t) return;
+      tip.innerHTML = t.getAttribute('data-tip');
+      tip.classList.add('is-on');
+      position(e.clientX, e.clientY);
+    });
+    document.addEventListener('mousemove', (e) => { if (tip.classList.contains('is-on')) position(e.clientX, e.clientY); });
+    document.addEventListener('mouseout', (e) => {
+      const t = e.target.closest && e.target.closest('[data-tip]');
+      if (t && !t.contains(e.relatedTarget)) tip.classList.remove('is-on');
+    });
+  })();
+</script>
+</body>
+</html>

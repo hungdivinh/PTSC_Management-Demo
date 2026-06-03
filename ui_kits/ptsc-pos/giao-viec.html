@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Giao việc &amp; Theo dõi · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  /* M6 layout */
+  .insight-banner {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: var(--space-5);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: hidden;
+  }
+  @media (max-width: 1280px){ .insight-banner { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 1100px){ .insight-banner { grid-template-columns: repeat(2, 1fr); } }
+  .insight {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-5) var(--space-5);
+    border-left: 1px solid var(--border-default);
+    min-width: 0;
+    position: relative;
+  }
+  .insight:first-child { border-left: 0; }
+  /* Critical card — urgency via a soft tint + slim accent, not a loud red block */
+  .insight.is-critical { background: rgba(239, 68, 68, 0.05); border-left-color: transparent; }
+  .insight.is-critical::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--status-over);
+  }
+  .insight-icon {
+    width: 42px; height: 42px; flex-shrink: 0;
+    border-radius: var(--r-md);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .insight-icon.ok { background: var(--status-ok-bg); color: var(--status-ok); }
+  .insight-icon.warn { background: var(--status-warn-bg); color: var(--status-warn-fg); }
+  .insight-icon.over { background: var(--status-over-bg); color: var(--status-over); }
+  .insight-icon.brand { background: var(--ptsc-cyan-100); color: var(--ptsc-navy-700); }
+  .insight-icon.critical { background: var(--status-over-bg); color: var(--status-over); }
+  .insight-icon svg { width: 21px; height: 21px; }
+  .insight .body { min-width: 0; }
+  .insight .v {
+    font-family: var(--font-display); font-weight: var(--fw-bold);
+    font-size: var(--fs-30); line-height: 1; color: var(--fg-strong);
+    font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-snug);
+  }
+  .insight.is-critical .v { color: var(--status-over); }
+  .insight .l {
+    font-size: var(--fs-13); line-height: 1.3; color: var(--fg-muted); margin-top: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; gap: var(--space-3); align-items: center;
+    margin-bottom: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  /* Project / Sort dropdown triggers — look like .select, behave like menu */
+  .proj-trigger, .sort-trigger {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .proj-trigger svg, .sort-trigger svg { color: var(--fg-muted); flex-shrink: 0; }
+  #proj-pop { min-width: 200px; right: 0; left: auto; }
+  #sort-pop { min-width: 240px; right: 0; left: auto; }
+  .role-trigger {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .role-trigger svg { color: var(--fg-muted); flex-shrink: 0; }
+  #role-pop { min-width: 200px; }
+
+  /* Task table */
+  .task-table {
+    width: 100%; border-collapse: collapse; font-size: var(--fs-14);
+    table-layout: fixed;
+  }
+  .task-table thead th {
+    text-align: left;
+    background: var(--n-50);
+    color: var(--fg-muted);
+    font-size: 12px;
+    font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    padding: 10px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  /* tighter padding on the cluster of narrow right-side cols (4-8) */
+  .task-table thead th:nth-child(n+4),
+  .task-table tbody td:nth-child(n+4) {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+  .task-table thead th:last-child,
+  .task-table tbody td:last-child {
+    padding-right: var(--space-4);
+  }
+  .task-table tbody tr {
+    cursor: pointer;
+    transition: background var(--dur-fast);
+  }
+  .task-table tbody tr:hover { background: var(--bg-hover); }
+  .task-table tbody tr.is-active { background: var(--ptsc-cyan-100); }
+  .task-table tbody td {
+    padding: 14px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    vertical-align: middle;
+  }
+  .task-table tbody tr:last-child td { border-bottom: 0; }
+  .task-title-cell .t { font-weight: var(--fw-semibold); color: var(--fg-strong); display: flex; align-items: center; gap: 6px;}
+  .task-title-cell .m { font-size: 11px; color: var(--fg-muted); margin-top: 2px; font-family: var(--font-mono);}
+
+  .pct-cell {
+    display: flex; align-items: center; gap: 10px;
+    min-width: 120px;
+  }
+  .pct-cell .num { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); width: 36px; text-align: right; font-size: var(--fs-13); color: var(--fg-strong);}
+  .pct-cell .bar { flex: 1; height: 5px; margin: 0; min-width: 60px;}
+
+  /* Mini S-curve in row */
+  .scurve-row { width: 100px; height: 32px; }
+
+  /* ── Table polish — clearer, calmer, more pro (concept unchanged) ───────── */
+  .task-table tbody td { padding-top: 15px; padding-bottom: 15px; }
+  /* Traffic-light rail on the left edge of each row */
+  .task-table tbody tr.row-critical td:first-child { box-shadow: inset 3px 0 0 0 var(--status-over); }
+  .task-table tbody tr.row-blocked  td:first-child { box-shadow: inset 3px 0 0 0 var(--status-over); }
+  .task-table tbody tr.row-late     td:first-child { box-shadow: inset 3px 0 0 0 var(--status-warn); }
+  .task-table tbody tr.row-ok       td:first-child { box-shadow: inset 3px 0 0 0 var(--status-ok); }
+  .task-table tbody td:first-child { padding-left: calc(var(--space-4) + 3px); }
+  /* Title: stable two-line clamp so row heights stay even */
+  .task-title-cell .t { line-height: 1.34; align-items: flex-start; }
+  .task-title-cell .t .ttl {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .task-title-cell .t svg { margin-top: 2px; flex-shrink: 0; }
+  /* Deadline cell: urgency coloring */
+  .deadline-cell .d { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); color: var(--fg-strong); }
+  .deadline-cell .r { font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+  .deadline-cell.is-over .d, .deadline-cell.is-over .r { color: var(--status-over); }
+  .deadline-cell.is-today .d, .deadline-cell.is-today .r { color: var(--status-warn-fg); }
+  /* % bar polish */
+  .pct-cell .bar { height: 6px; border-radius: var(--r-pill); }
+  /* Status pill: uniform width + centered so the column reads as one tidy block */
+  .task-table td:last-child .pill { min-width: 88px; justify-content: center; }
+  /* Project pill: quieter */
+  .task-table td .pill-neutral { font-weight: var(--fw-medium); }
+
+  /* ─── Kanban view ─────────────────────────────────────────────────────── */
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(248px, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (max-width: 1280px){
+    .kanban { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 300px; overflow-x: auto; padding-bottom: var(--space-3); }
+  }
+  .kan-col {
+    background: var(--n-50);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    display: flex; flex-direction: column;
+    min-height: 140px;
+    transition: background var(--dur-fast), box-shadow var(--dur-fast);
+  }
+  .kan-col.is-drop-target {
+    background: var(--ptsc-cyan-100);
+    box-shadow: inset 0 0 0 2px var(--ptsc-blue-400);
+  }
+  .kan-col-head {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .kan-col-head .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .kan-col-head .label { font-weight: var(--fw-semibold); font-size: var(--fs-13); color: var(--fg-strong); }
+  .kan-col-head .count {
+    margin-left: auto; font-variant-numeric: tabular-nums;
+    font-size: 12px; font-weight: var(--fw-semibold); color: var(--fg-muted);
+    background: var(--bg-surface); border: 1px solid var(--border-default);
+    border-radius: var(--r-pill); padding: 1px 9px;
+  }
+  .kan-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); min-height: 56px; }
+  .kan-empty {
+    border: 1px dashed var(--border-strong); border-radius: var(--r-md);
+    color: var(--fg-muted); font-size: var(--fs-13); text-align: center;
+    padding: var(--space-5) var(--space-3);
+  }
+  .kan-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-left: 3px solid var(--n-300);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-3) var(--space-4);
+    cursor: pointer;
+    transition: box-shadow var(--dur-fast), transform var(--dur-fast), border-color var(--dur-fast);
+  }
+  .kan-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .kan-card.is-dragging { opacity: 0.4; }
+  .kan-card.acc-over { border-left-color: var(--status-over); }
+  .kan-card.acc-warn { border-left-color: var(--status-warn); }
+  .kan-card.acc-ok   { border-left-color: var(--status-ok); }
+  .kan-card-top { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 6px; }
+  .kan-card .kid { font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); }
+  .kan-card-top .pill { margin-left: auto; }
+  .kan-card .ktitle {
+    font-weight: var(--fw-semibold); color: var(--fg-strong);
+    font-size: var(--fs-14); line-height: 1.35; text-wrap: pretty; margin-bottom: var(--space-3);
+  }
+  .kan-pct { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); }
+  .kan-pct .bar { flex: 1; height: 5px; margin: 0; min-width: 0; }
+  .kan-pct .num { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); font-size: 12px; color: var(--fg-strong); width: 34px; text-align: right; }
+  .kan-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .kan-foot .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .kan-foot .who .nm { font-size: 12px; color: var(--fg-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 108px; }
+  .kan-foot .dl { font-size: 11px; color: var(--fg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .view-hidden { display: none !important; }
+  .toolbar.view-hidden { display: none !important; }
+
+  /* Blue-toned secondary action buttons (Giao lại / Chỉnh sửa) */
+  .btn-blue {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-color: var(--ptsc-blue-300);
+  }
+  .btn-blue:hover { background: var(--ptsc-cyan-200); border-color: var(--ptsc-blue-500); }
+  .btn-blue svg { color: var(--ptsc-navy-700); }
+
+  /* Drawer tabs — blue tone (underline active) */
+  #drawer-tabs { border-bottom: 1px solid var(--border-default); }
+  #drawer-tabs .tab {
+    border: 0; background: transparent; border-radius: 0;
+    color: var(--fg-muted); font-weight: var(--fw-semibold); font-size: var(--fs-14);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: color var(--dur-fast), border-color var(--dur-fast);
+  }
+  #drawer-tabs .tab:hover { color: var(--ptsc-navy-700); }
+  #drawer-tabs .tab.is-active { color: var(--ptsc-navy-700); border-bottom-color: var(--ptsc-navy-700); }
+  #drawer-tabs .tab .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+    font-size: var(--fs-12); font-weight: var(--fw-semibold);
+    background: var(--n-200); color: var(--fg-muted);
+  }
+  #drawer-tabs .tab.is-active .badge { background: var(--ptsc-cyan-100); color: var(--ptsc-navy-700); }
+
+  /* Critical — strongest severity tier (solid red) */
+  .pill-critical { background: var(--status-over); color: #fff; }
+  .pill-critical .dot { background: #fff; }
+  .filter-pill.crit:not(.is-active) { color: var(--status-over-fg); border-color: var(--status-over); }
+  .filter-pill.crit:not(.is-active) .count { background: var(--status-over-bg); color: var(--status-over-fg); }
+  .filter-pill.crit.is-active { background: var(--status-over); border-color: var(--status-over); }
+  /* Critical banner in drawer */
+  .crit-banner {
+    padding: var(--space-3);
+    background: var(--status-over);
+    color: #fff;
+    border-radius: var(--r-md);
+    margin-bottom: var(--space-4);
+    display: flex; gap: var(--space-3); align-items: flex-start;
+  }
+  .crit-banner svg { flex-shrink: 0; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title" data-vi="Giao việc &amp; Theo dõi" data-en="Work Assignment Status">Giao việc &amp; Theo dõi</h1>
+      <p class="page-sub" data-vi="Kỳ tháng 05 / 2026" data-en="Period: May 2026">Kỳ tháng 05 / 2026</p>
+    </div>
+    <div style="flex:1; display:flex; justify-content:center; max-width: 400px;">
+      <input class="input" id="search-input" placeholder="Tìm việc theo tên, người, dự án…" data-vi-ph="Tìm việc theo tên, người, dự án…" data-en-ph="Search tasks by name, person, project…" style="width: 100%"/>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-secondary" id="view-toggle-btn">
+        <svg id="view-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span id="view-toggle-label" data-vi="Xem dạng Kanban" data-en="Kanban view">Xem dạng Kanban</span>
+      </button>
+      <button class="btn btn-primary" id="btn-assign-new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-vi="Giao việc mới" data-en="New assignment">Giao việc mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Smart insights banner -->
+  <div class="insight-banner">
+    <div class="insight">
+      <div class="insight-icon brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <div class="body"><div class="v" id="stat-open">42</div><div class="l" data-vi="Đầu việc đang mở" data-en="Open tasks">Đầu việc đang mở</div></div>
+    </div>
+    <div class="insight is-critical">
+      <div class="insight-icon critical">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+      </div>
+      <div class="body"><div class="v" id="stat-critical">0</div><div class="l" data-vi="Critical · cần xử lý ngay" data-en="Critical · act now">Critical · cần xử lý ngay</div></div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon over">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+      </div>
+      <div class="body"><div class="v" id="stat-blocked">5</div><div class="l" data-vi="Đang bị vướng" data-en="Blocked">Đang bị vướng</div></div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <div class="body"><div class="v" id="stat-late">7</div><div class="l" data-vi="Trễ so với kế hoạch" data-en="Behind schedule">Trễ so với kế hoạch</div></div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon ok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <div class="body"><div class="v" id="stat-avg">68%</div><div class="l" data-vi="Tiến độ TB của phòng" data-en="Team avg. progress">Tiến độ TB của phòng</div></div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filter-pills">
+      <button class="filter-pill is-active"><span data-vi="Tất cả" data-en="All">Tất cả</span> <span class="count" id="pill-all">42</span></button>
+      <button class="filter-pill crit"><span data-vi="Critical" data-en="Critical">Critical</span> <span class="count" id="pill-critical">0</span></button>
+      <button class="filter-pill"><span data-vi="Vướng" data-en="Blocked">Vướng</span> <span class="count" id="pill-blocked">5</span></button>
+      <button class="filter-pill"><span data-vi="Trễ" data-en="Behind">Trễ</span> <span class="count" id="pill-late">7</span></button>
+      <button class="filter-pill"><span data-vi="Đúng KH" data-en="On track">Đúng KH</span> <span class="count" id="pill-ok">0</span></button>
+    </div>
+    <div class="topbar-spacer" style="flex:1"></div>
+
+    <div class="menu-wrap" id="role-wrap">
+      <button class="select role-trigger" id="role-btn" type="button" aria-haspopup="listbox">
+        <span id="role-label" data-vi="Người phụ trách" data-en="Assignee">Người phụ trách</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="menu-pop" id="role-pop" role="listbox">
+        <div class="menu-item is-active" data-role="assignee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg><span data-vi="Người phụ trách" data-en="Assignee">Người phụ trách</span></div>
+        <div class="menu-item" data-role="assigner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg><span data-vi="Người giao việc" data-en="Assigner">Người giao việc</span></div>
+      </div>
+    </div>
+    <input class="input" id="person-search" placeholder="Tìm tên người…" data-vi-ph="Tìm tên người…" data-en-ph="Search by name…" style="width: 200px"/>
+
+    <div class="menu-wrap" id="proj-wrap">
+      <button class="select proj-trigger" id="proj-btn" type="button" aria-haspopup="listbox">
+        <span id="proj-label" data-vi="Mọi dự án" data-en="All projects">Mọi dự án</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="menu-pop" id="proj-pop" role="listbox">
+        <div class="menu-item is-active" data-proj="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg><span data-vi="Mọi dự án" data-en="All projects">Mọi dự án</span></div>
+        <div class="menu-item" data-proj="EPC-CDU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>EPC-CDU</div>
+        <div class="menu-item" data-proj="TNHA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>TNHA</div>
+        <div class="menu-item" data-proj="VP-Bidding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>VP-Bidding</div>
+        <div class="menu-item" data-proj="GALLAF-3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>GALLAF-3</div>
+        <div class="menu-item" data-proj="FSO-LS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>FSO-LS</div>
+        <div class="menu-item" data-proj="BlockB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg>BlockB</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="sort-wrap">
+      <button class="select sort-trigger" id="sort-btn" type="button" aria-haspopup="listbox">
+        <span id="sort-label" data-vi="Sắp theo: Deadline gần" data-en="Sort: Deadline (soonest)">Sắp theo: Deadline gần</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="menu-pop" id="sort-pop" role="listbox">
+        <div class="menu-item is-active" data-sort="deadline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 13l4 4L19 7"/></svg><span data-vi="Deadline gần" data-en="Deadline (soonest)">Deadline gần</span></div>
+        <div class="menu-item" data-sort="workload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg><span data-vi="Workload lớn → bé" data-en="Workload (high → low)">Workload lớn → bé</span></div>
+        <div class="menu-item" data-sort="pct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0"><path d="M5 13l4 4L19 7"/></svg><span data-vi="% Hoàn thành thấp nhất" data-en="% Complete (lowest)">% Hoàn thành thấp nhất</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="table-view" style="padding: 0; overflow:hidden">
+    <div style="overflow-x: auto">
+    <table class="task-table">
+      <colgroup>
+        <col style="width: 24%"/>
+        <col style="width: 18%"/>
+        <col style="width: 14%"/>
+        <col style="width: 9%"/>
+        <col style="width: 10%"/>
+        <col style="width: 9%"/>
+        <col style="width: 7%"/>
+        <col style="width: 9%"/>
+      </colgroup>
+      <thead>
+        <tr>
+          <th data-vi="Đầu việc" data-en="Task">Đầu việc</th>
+          <th data-vi="Người phụ trách" data-en="Assignee">Người phụ trách</th>
+          <th data-vi="Người giao việc" data-en="Assigner">Người giao việc</th>
+          <th data-vi="Dự án" data-en="Project">Dự án</th>
+          <th data-vi="% Hoàn thành" data-en="% Complete">% Hoàn thành</th>
+          <th data-vi="S-Curve" data-en="S-Curve">S-Curve</th>
+          <th data-vi="Hạn chót" data-en="Deadline">Hạn chót</th>
+          <th data-vi="Trạng thái" data-en="Status">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody id="task-tbody">
+        <!-- Filled by JS -->
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Kanban view -->
+  <div class="kanban view-hidden" id="kanban-view">
+    <!-- Filled by JS -->
+  </div>
+</template>
+
+<!-- Drawer (mounted to body so it overlays sidebar too) -->
+<div class="drawer-scrim" id="drawer-scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="id" id="drawer-id">WP-1234</span>
+    <div class="title" id="drawer-title" data-vi="Đang tải…" data-en="Loading…">Đang tải…</div>
+    <button class="btn-icon" id="drawer-close" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-tabs" id="drawer-tabs">
+    <button class="tab is-active" data-pane="overview"><span data-vi="Tổng quan" data-en="Overview">Tổng quan</span></button>
+    <button class="tab" data-pane="progress"><span data-vi="Tiến độ" data-en="Progress">Tiến độ</span></button>
+    <button class="tab" data-pane="discussion"><span data-vi="Thảo luận" data-en="Discussion">Thảo luận</span> <span class="badge">4</span></button>
+    <button class="tab" data-pane="history"><span data-vi="Lịch sử" data-en="History">Lịch sử</span></button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot" id="drawer-foot">
+    <div class="muted t-body-sm"><span data-vi="Cập nhật:" data-en="Updated:">Cập nhật:</span> 28/05/2026 · 14:32</div>
+    <div class="row gap-2">
+      <button class="btn btn-blue btn-sm" id="drawer-edit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span data-vi="Chỉnh sửa" data-en="Edit">Chỉnh sửa</span>
+      </button>
+      <button class="btn btn-blue btn-sm" data-vi="Giao lại" data-en="Reassign">Giao lại</button>
+      <button class="btn btn-primary btn-sm" data-vi="Đóng việc" data-en="Close task">Đóng việc</button>
+    </div>
+  </div>
+</aside>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  if (!guardPage('giao-viec')) throw new Error('redirect');
+  mountShell({ active: 'giao-viec', crumbs: [{ vi: 'Của tôi', en: 'My work' }, { vi: 'Giao việc & Theo dõi', en: 'Work Assignment Status' }] });
+
+  // "Giao việc mới" → open assignment modal
+  const btnAssignNew = document.getElementById('btn-assign-new');
+  if (btnAssignNew) btnAssignNew.addEventListener('click', () => openAssignTaskModal({ assigner: 'Phạm Tuấn Anh' }));
+
+  // ─── Task data ──────────────────────────────────────────────────────────
+  const tasks = [
+    { id: 'WP-1043', title: 'H&M balance — case nóng/lạnh', proj: 'TNHA', est: 8, spent: 6, deadline: '30/05', deadlineRel: 'Còn 2 ngày', pct: 60, planPct: 55, status: 'ok', blocked: false,
+      assignee: { name: 'Nguyễn Thị Ngọc Linh', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'NL', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1044', title: 'HAZOP report — vòng 2', proj: 'EPC-CDU', est: 16, spent: 22, deadline: '01/06', deadlineRel: 'Còn 4 ngày', pct: 80, planPct: 85, status: 'warn', blocked: false,
+      assignee: { name: 'Nguyễn Thị Ngọc Linh', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'NL', share: 60 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1045', title: 'Báo giá tư vấn FEED — slide kick-off', proj: 'VP-Bidding', est: 4, spent: 1, deadline: '02/06', deadlineRel: 'Còn 5 ngày', pct: 10, planPct: 25, status: 'warn', blocked: false,
+      assignee: { name: 'Vũ Hải Đăng', role: 'Engineer', avatar: 'avatar-c2', initials: 'VĐ', share: 80 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1046', title: 'Soát xét HAZID register Q2', proj: 'EPC-CDU', est: 2, spent: 0, deadline: '05/06', deadlineRel: 'Còn 8 ngày', pct: 0, planPct: 10, status: 'ok', blocked: false,
+      assignee: { name: 'Phạm Quốc Bảo', role: 'Coordinator', avatar: 'avatar-c2', initials: 'PB', share: 50 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1048', title: 'Tính toán kết cấu sàn công nghệ module M-04', proj: 'EPC-CDU', est: 40, spent: 28, deadline: '03/06', deadlineRel: 'Còn 6 ngày', pct: 55, planPct: 50, status: 'ok', blocked: false, byMe: true,
+      assignee: { name: 'Dương Văn Lưu', role: 'Tổ trưởng Tổ thiết kế', avatar: 'avatar-c2', initials: 'VL', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1049', title: 'Shop drawing đường ống GIS — line 600', proj: 'GALLAF-3', est: 32, spent: 30, deadline: '04/06', deadlineRel: 'Còn 7 ngày', pct: 70, planPct: 75, status: 'warn', blocked: false,
+      assignee: { name: 'Lê Văn Dư', role: 'Tổ phó Tổ thiết kế', avatar: 'avatar-c1', initials: 'VD', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1050', title: 'Phối hợp 3D model — clash detection vòng 1', proj: 'EPC-CDU', est: 24, spent: 26, deadline: '31/05', deadlineRel: 'Còn 3 ngày', pct: 65, planPct: 70, status: 'warn', blocked: true, byMe: true,
+      assignee: { name: 'Nguyễn Hồng Quân', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'HQ', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1051', title: 'Tính bền mối hàn nút K-joint jacket', proj: 'BlockB', est: 20, spent: 8, deadline: '06/06', deadlineRel: 'Còn 9 ngày', pct: 30, planPct: 35, status: 'ok', blocked: false,
+      assignee: { name: 'Phạm Thế Chung', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TC', share: 60 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1052', title: 'Datasheet bơm P-2305 A/B/C', proj: 'TNHA', est: 12, spent: 14, deadline: '29/05', deadlineRel: 'Hôm nay · 16:00', pct: 90, planPct: 95, status: 'over', blocked: false,
+      assignee: { name: 'Kim Ngọc Dũng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c6', initials: 'ND', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1053', title: 'Lập biện pháp thi công load-out FSO', proj: 'FSO-LS', est: 36, spent: 12, deadline: '10/06', deadlineRel: 'Còn 12 ngày', pct: 25, planPct: 20, status: 'ok', blocked: false, byMe: true,
+      assignee: { name: 'Tô Hạ Long', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c6', initials: 'HL', share: 70 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1054', title: 'Cập nhật P&ID theo MOC-118', proj: 'EPC-CDU', est: 8, spent: 9, deadline: '30/05', deadlineRel: 'Còn 2 ngày', pct: 80, planPct: 85, status: 'warn', blocked: false,
+      assignee: { name: 'Vũ Tuấn Minh', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TM', share: 100 },
+      assigner: 'Dương Văn Lưu',
+    },
+    { id: 'WP-1055', title: 'Tính toán nâng hạ cẩu module deck', proj: 'BlockB', est: 28, spent: 30, deadline: '28/05', deadlineRel: 'Quá hạn 1 ngày', pct: 88, planPct: 100, status: 'over', blocked: true, critical: true,
+      assignee: { name: 'Nguyễn Văn Tùng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'VT', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1056', title: 'Bóc tách khối lượng kết cấu thép Q2', proj: 'VP-Bidding', est: 16, spent: 4, deadline: '07/06', deadlineRel: 'Còn 10 ngày', pct: 15, planPct: 20, status: 'warn', blocked: false,
+      assignee: { name: 'Hồ Thanh Phong', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TP', share: 50 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1057', title: 'Soát xét bản vẽ as-built topside', proj: 'EPC-CDU', est: 20, spent: 22, deadline: '01/06', deadlineRel: 'Còn 4 ngày', pct: 78, planPct: 75, status: 'ok', blocked: false, byMe: true,
+      assignee: { name: 'Nguyễn Hải Hưng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'HH', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1058', title: 'Thiết kế giá đỡ cáp khu sub-station', proj: 'GALLAF-3', est: 14, spent: 16, deadline: '29/05', deadlineRel: 'Hôm nay · 17:30', pct: 60, planPct: 80, status: 'over', blocked: true, critical: true,
+      assignee: { name: 'Lê Nguyễn Minh Hoàng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c3', initials: 'MH', share: 70 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1059', title: 'Báo cáo phân tích rung động đường ống', proj: 'TNHA', est: 24, spent: 20, deadline: '05/06', deadlineRel: 'Còn 8 ngày', pct: 72, planPct: 70, status: 'ok', blocked: false,
+      assignee: { name: 'Phan Hồng Duy', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'HD', share: 100 },
+      assigner: 'Dương Văn Lưu',
+    },
+    { id: 'WP-1060', title: 'Lập spec sơn chống ăn mòn splash zone', proj: 'FSO-LS', est: 10, spent: 11, deadline: '02/06', deadlineRel: 'Còn 5 ngày', pct: 50, planPct: 55, status: 'warn', blocked: false,
+      assignee: { name: 'Nguyễn Sỹ Hùng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'SH', share: 60 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1061', title: 'Tính toán neo buộc sà lan vận chuyển', proj: 'BlockB', est: 18, spent: 6, deadline: '09/06', deadlineRel: 'Còn 11 ngày', pct: 20, planPct: 15, status: 'ok', blocked: false, byMe: true,
+      assignee: { name: 'Vũ Trần Nam Long', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c5', initials: 'NL', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1062', title: 'Hồ sơ phê duyệt thiết kế FEED gói C-4', proj: 'EPC-CDU', est: 30, spent: 33, deadline: '28/05', deadlineRel: 'Quá hạn 1 ngày', pct: 92, planPct: 100, status: 'over', blocked: false, byMe: true,
+      assignee: { name: 'Nguyễn Chí Kiên', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'CK', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1063', title: 'Cập nhật mô hình tải trọng gió API', proj: 'TNHA', est: 12, spent: 5, deadline: '11/06', deadlineRel: 'Còn 13 ngày', pct: 35, planPct: 30, status: 'ok', blocked: false,
+      assignee: { name: 'Lê Quang Huy', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'QH', share: 70 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1064', title: 'Khắc phục nứt mối hàn chân đế jacket — NCR khẩn', proj: 'BlockB', est: 24, spent: 27, deadline: '27/05', deadlineRel: 'Quá hạn 2 ngày', pct: 70, planPct: 100, status: 'over', blocked: true, critical: true, byMe: true,
+      assignee: { name: 'Phạm Thế Chung', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TC', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+      critReason: 'NCR an toàn — phát hiện nứt tế vi tại nút K, dừng chế tạo chờ phương án xử lý',
+    },
+    { id: 'WP-1065', title: 'Phê duyệt phương án cẩu nặng > 400T — chờ DNV', proj: 'GALLAF-3', est: 20, spent: 18, deadline: '28/05', deadlineRel: 'Quá hạn 1 ngày', pct: 75, planPct: 95, status: 'over', blocked: true, critical: true,
+      assignee: { name: 'Lê Nguyễn Minh Hoàng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c3', initials: 'MH', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+      critReason: 'Chặn tiến độ load-out — chờ DNV chấp thuận rigging plan, đã treo 3 ngày',
+    },
+    { id: 'WP-1066', title: 'Tính lại tải sàn công nghệ — phát hiện sai hệ số', proj: 'EPC-CDU', est: 32, spent: 20, deadline: '29/05', deadlineRel: 'Hôm nay · 18:00', pct: 45, planPct: 85, status: 'over', blocked: true, critical: true, byMe: true,
+      assignee: { name: 'Dương Văn Lưu', role: 'Tổ trưởng Tổ thiết kế', avatar: 'avatar-c2', initials: 'VL', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+      critReason: 'Sai hệ số tải động trong mô hình — ảnh hưởng toàn bộ kết cấu đỡ, phải tính lại gấp',
+    },
+
+    // ── VP-Bidding ──────────────────────────────────────────────────────────
+    { id: 'WP-1067', title: 'Tổng hợp hồ sơ năng lực thầu gói FEED', proj: 'VP-Bidding', est: 20, spent: 12, deadline: '04/06', deadlineRel: 'Còn 7 ngày', pct: 55, planPct: 50, status: 'ok', blocked: false,
+      assignee: { name: 'Vũ Hải Đăng', role: 'Engineer', avatar: 'avatar-c2', initials: 'VĐ', share: 80 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1068', title: 'Dự toán chi phí nhân công gói thầu Q3', proj: 'VP-Bidding', est: 16, spent: 18, deadline: '31/05', deadlineRel: 'Còn 3 ngày', pct: 60, planPct: 75, status: 'warn', blocked: false,
+      assignee: { name: 'Hồ Thanh Phong', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TP', share: 60 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1069', title: 'Làm rõ technical query chủ đầu tư — lô 2', proj: 'VP-Bidding', est: 12, spent: 13, deadline: '28/05', deadlineRel: 'Quá hạn 1 ngày', pct: 70, planPct: 90, status: 'over', blocked: true,
+      assignee: { name: 'Phạm Quốc Bảo', role: 'Coordinator', avatar: 'avatar-c2', initials: 'PB', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1070', title: 'Lập slide thuyết minh phương án kỹ thuật', proj: 'VP-Bidding', est: 8, spent: 2, deadline: '06/06', deadlineRel: 'Còn 9 ngày', pct: 20, planPct: 15, status: 'ok', blocked: false,
+      assignee: { name: 'Vũ Hải Đăng', role: 'Engineer', avatar: 'avatar-c2', initials: 'VĐ', share: 70 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1071', title: 'Soát giá vật tư chính theo báo giá vendor', proj: 'VP-Bidding', est: 10, spent: 4, deadline: '05/06', deadlineRel: 'Còn 8 ngày', pct: 40, planPct: 35, status: 'ok', blocked: false,
+      assignee: { name: 'Phạm Thế Chung', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TC', share: 50 },
+      assigner: 'Lê Văn Dư',
+    },
+
+    // ── FSO-LS ──────────────────────────────────────────────────────────────
+    { id: 'WP-1072', title: 'Phân tích neo định vị FSO — điều kiện bão', proj: 'FSO-LS', est: 30, spent: 14, deadline: '08/06', deadlineRel: 'Còn 11 ngày', pct: 40, planPct: 38, status: 'ok', blocked: false, byMe: true,
+      assignee: { name: 'Tô Hạ Long', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c6', initials: 'HL', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1073', title: 'Thiết kế hệ ống công nghệ topside FSO', proj: 'FSO-LS', est: 28, spent: 30, deadline: '01/06', deadlineRel: 'Còn 4 ngày', pct: 65, planPct: 80, status: 'warn', blocked: false,
+      assignee: { name: 'Nguyễn Sỹ Hùng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'SH', share: 100 },
+      assigner: 'Dương Văn Lưu',
+    },
+    { id: 'WP-1074', title: 'Kiểm tra ổn định khi load-out — chờ số liệu sà lan', proj: 'FSO-LS', est: 18, spent: 16, deadline: '30/05', deadlineRel: 'Còn 2 ngày', pct: 55, planPct: 70, status: 'warn', blocked: true,
+      assignee: { name: 'Vũ Trần Nam Long', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c5', initials: 'NL', share: 70 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1075', title: 'Bản vẽ bố trí thiết bị cứu sinh boong chính', proj: 'FSO-LS', est: 12, spent: 5, deadline: '07/06', deadlineRel: 'Còn 10 ngày', pct: 30, planPct: 28, status: 'ok', blocked: false,
+      assignee: { name: 'Phan Hồng Duy', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'HD', share: 60 },
+      assigner: 'Dương Văn Lưu',
+    },
+
+    // ── GALLAF-3 ──────────────────────────────────────────────────────────────
+    { id: 'WP-1076', title: 'Tính bền ống đứng riser khu wellhead', proj: 'GALLAF-3', est: 24, spent: 22, deadline: '02/06', deadlineRel: 'Còn 5 ngày', pct: 68, planPct: 65, status: 'ok', blocked: false,
+      assignee: { name: 'Nguyễn Hồng Quân', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'HQ', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1077', title: 'Cập nhật layout ống theo MOC khu deck B', proj: 'GALLAF-3', est: 14, spent: 15, deadline: '31/05', deadlineRel: 'Còn 3 ngày', pct: 60, planPct: 72, status: 'warn', blocked: false,
+      assignee: { name: 'Lê Văn Dư', role: 'Tổ phó Tổ thiết kế', avatar: 'avatar-c1', initials: 'VD', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1078', title: 'Soát xét bản vẽ cấu kiện đỡ pipe-rack', proj: 'GALLAF-3', est: 16, spent: 9, deadline: '06/06', deadlineRel: 'Còn 9 ngày', pct: 45, planPct: 40, status: 'ok', blocked: false,
+      assignee: { name: 'Nguyễn Hải Hưng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'HH', share: 100 },
+      assigner: 'Dương Văn Lưu',
+    },
+
+    // ── TNHA ──────────────────────────────────────────────────────────────────
+    { id: 'WP-1079', title: 'Datasheet thiết bị trao đổi nhiệt E-410', proj: 'TNHA', est: 14, spent: 7, deadline: '05/06', deadlineRel: 'Còn 8 ngày', pct: 48, planPct: 45, status: 'ok', blocked: false,
+      assignee: { name: 'Kim Ngọc Dũng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c6', initials: 'ND', share: 80 },
+      assigner: 'Dương Văn Lưu',
+    },
+    { id: 'WP-1080', title: 'Mô phỏng thủy lực mạng đường ống dầu thô', proj: 'TNHA', est: 26, spent: 28, deadline: '01/06', deadlineRel: 'Còn 4 ngày', pct: 70, planPct: 82, status: 'warn', blocked: false,
+      assignee: { name: 'Lê Quang Huy', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c4', initials: 'QH', share: 100 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1081', title: 'Xử lý va đập nước (water hammer) — chờ vendor van', proj: 'TNHA', est: 12, spent: 11, deadline: '29/05', deadlineRel: 'Hôm nay · 15:00', pct: 50, planPct: 75, status: 'over', blocked: true, critical: true,
+      assignee: { name: 'Nguyễn Thị Ngọc Linh', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'NL', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+      critReason: 'Áp lực xung vượt ngưỡng cho phép — chờ vendor xác nhận van giảm áp, rủi ro vỡ đường ống',
+    },
+
+    // ── BlockB ──────────────────────────────────────────────────────────────
+    { id: 'WP-1082', title: 'Tính mỏi mối hàn ống chân đế jacket', proj: 'BlockB', est: 22, spent: 10, deadline: '09/06', deadlineRel: 'Còn 12 ngày', pct: 32, planPct: 30, status: 'ok', blocked: false,
+      assignee: { name: 'Phạm Thế Chung', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TC', share: 60 },
+      assigner: 'Lê Văn Dư',
+    },
+    { id: 'WP-1083', title: 'Bản vẽ chế tạo node phức hợp KT-9', proj: 'BlockB', est: 18, spent: 19, deadline: '30/05', deadlineRel: 'Còn 2 ngày', pct: 62, planPct: 78, status: 'warn', blocked: false,
+      assignee: { name: 'Vũ Tuấn Minh', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c1', initials: 'TM', share: 100 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+    { id: 'WP-1084', title: 'Kiểm tra sức nâng cẩu nổi — chờ duyệt biện pháp', proj: 'BlockB', est: 16, spent: 14, deadline: '31/05', deadlineRel: 'Còn 3 ngày', pct: 58, planPct: 70, status: 'warn', blocked: true,
+      assignee: { name: 'Nguyễn Văn Tùng', role: 'Kỹ sư Thiết kế', avatar: 'avatar-c2', initials: 'VT', share: 80 },
+      assigner: 'Phạm Tuấn Anh',
+    },
+  ];
+
+  // S-curve SVG generator: returns plan (dashed) + actual (solid) paths
+  function scurve(planPct, actualPct, w = 120, h = 32) {
+    // Plan: smooth ease curve up to planPct
+    // Actual: same shape but capped at actualPct
+    const pts = 24;
+    const plan = [];
+    const actual = [];
+    for (let i = 0; i <= pts; i++) {
+      const t = i / pts; // 0..1
+      const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; // ease-in-out
+      const py = (1 - ease * (planPct / 100));
+      const ay = (1 - ease * (actualPct / 100));
+      const x = i / pts * (w - 4) + 2;
+      plan.push(`${x.toFixed(2)},${(py * (h - 4) + 2).toFixed(2)}`);
+      // Actual stops at the point where time matches current progress
+      if (t <= (actualPct / planPct)) {
+        actual.push(`${x.toFixed(2)},${(ay * (h - 4) + 2).toFixed(2)}`);
+      }
+    }
+    const lastA = actual[actual.length - 1] || '';
+    const [lx, ly] = lastA.split(',');
+    return `<svg class="scurve-row" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline points="${plan.join(' ')}" fill="none" stroke="${'var(--n-300)'}" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <polyline points="${actual.join(' ')}" fill="none" stroke="${'var(--ptsc-navy-700)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${lastA ? `<circle cx="${lx}" cy="${ly}" r="2.5" fill="var(--ptsc-navy-700)"/>` : ''}
+    </svg>`;
+  }
+
+  // ─── Filter / search / sort state ─────────────────────────────────────────
+  const filterState = { tab: 'all', search: '', proj: 'all', sort: 'deadline', personRole: 'assignee', personSearch: '' };
+
+  // parse 'DD/MM' → sortable key (month*100 + day); same calendar year
+  function deadlineKey(d) {
+    const [day, mon] = d.split('/').map(Number);
+    return mon * 100 + day;
+  }
+
+  function getVisibleTasks() {
+    let list = tasks.slice();
+
+    // tab filter — mutually exclusive groups so they sum to the total
+    if (filterState.tab === 'critical') list = list.filter(t => t.critical);
+    else if (filterState.tab === 'blocked') list = list.filter(t => t.blocked && !t.critical);
+    else if (filterState.tab === 'late') list = list.filter(t => !t.blocked && !t.critical && t.pct < t.planPct);
+    else if (filterState.tab === 'ok') list = list.filter(t => !t.blocked && !t.critical && t.pct >= t.planPct);
+
+    // project filter
+    if (filterState.proj !== 'all') list = list.filter(t => t.proj === filterState.proj);
+
+    // search (title, id, assignee name, project)
+    const q = filterState.search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(t =>
+        t.title.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q) ||
+        t.assignee.name.toLowerCase().includes(q) ||
+        t.proj.toLowerCase().includes(q)
+      );
+    }
+
+    // person filter (by role dropdown + person name search)
+    const pq = filterState.personSearch.trim().toLowerCase();
+    if (pq) {
+      if (filterState.personRole === 'assignee') {
+        list = list.filter(t => t.assignee.name.toLowerCase().includes(pq));
+      } else {
+        list = list.filter(t => (t.assigner || '').toLowerCase().includes(pq));
+      }
+    }
+
+    // sort
+    if (filterState.sort === 'deadline') list.sort((a, b) => deadlineKey(a.deadline) - deadlineKey(b.deadline));
+    else if (filterState.sort === 'workload') list.sort((a, b) => b.spent - a.spent);
+    else if (filterState.sort === 'pct') list.sort((a, b) => a.pct - b.pct);
+
+    return list;
+  }
+
+  function renderTasks() {
+    const tbody = document.getElementById('task-tbody');
+    const visible = getVisibleTasks();
+    if (!visible.length) {
+      tbody.innerHTML = `<tr class="task-empty-row"><td colspan="8" style="padding: var(--space-10); text-align:center; color: var(--n-500)">Không có đầu việc nào khớp bộ lọc</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = visible.map(t => {
+      const pillCls = t.critical ? 'pill-critical' : t.status === 'over' ? 'pill-over' : t.status === 'warn' ? 'pill-warn' : 'pill-ok';
+      const pillLabel = t.critical ? 'Critical' : t.blocked ? window.t('Vướng', 'Blocked') : t.status === 'over' ? window.t('Vượt est', 'Over est.') : t.status === 'warn' ? window.t('Chậm', 'Behind') : window.t('Đúng KH', 'On track');
+      const flagColor = t.critical ? '#EF4444' : '#EF4444';
+      const sev = t.critical ? 'critical' : t.blocked ? 'blocked' : (t.pct < t.planPct ? 'late' : 'ok');
+      const dlCls = /Quá hạn/.test(t.deadlineRel) ? 'is-over' : /Hôm nay/.test(t.deadlineRel) ? 'is-today' : '';
+      return `
+        <tr data-id="${t.id}" class="row-${sev}">
+          <td class="task-title-cell">
+            <div class="t">
+              ${(t.blocked || t.critical) ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="${t.critical ? '#EF4444' : 'none'}" stroke="${flagColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="${t.critical ? 'Việc nghiêm trọng (Critical)' : 'Việc đang bị vướng'}"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="${t.critical ? '#fff' : '#EF4444'}"/></svg>` : ''}
+              <span class="ttl">${t.title}</span>
+            </div>
+            <div class="m">${t.id} · ${t.spent}h spent / ${t.est}h est</div>
+          </td>
+          <td>
+            <div class="row gap-2">
+              <div class="avatar ${t.assignee.avatar} avatar-sm">${t.assignee.initials}</div>
+              <div>
+                <div class="t-body-sm strong">${t.assignee.name}</div>
+                <div class="muted" style="font-size: 11px">${t.assignee.share}% phụ trách</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="t-body-sm">${t.assigner}</div>
+          </td>
+          <td><span class="pill pill-neutral">${t.proj}</span></td>
+          <td>
+            <div class="pct-cell">
+              <div class="bar bar-brand"><span style="width:${t.pct}%"></span></div>
+              <div class="num">${t.pct}%</div>
+            </div>
+          </td>
+          <td>${scurve(t.planPct, t.pct)}</td>
+          <td><div class="deadline-cell ${dlCls}"><div class="d">${t.deadline}</div><div class="r">${t.deadlineRel}</div></div></td>
+          <td><span class="pill ${pillCls}"><span class="dot"></span>${pillLabel}</span></td>
+        </tr>
+      `;
+    }).join('');
+    tbody.querySelectorAll('tr').forEach(tr => {
+      tr.addEventListener('click', () => openDrawer(tr.dataset.id));
+    });
+    // also re-render kanban if it's active
+    if (typeof viewMode !== 'undefined' && viewMode === 'kanban') renderKanban();
+  }
+  renderTasks();
+
+  // ─── Stats & filter counts (derived from data, kept honest) ───────────────
+  function computeStats() {
+    const open = tasks.length;
+    const critical = tasks.filter(t => t.critical).length;
+    const blocked = tasks.filter(t => t.blocked && !t.critical).length;
+    const late = tasks.filter(t => !t.blocked && !t.critical && t.pct < t.planPct).length;
+    const ok = tasks.filter(t => !t.blocked && !t.critical && t.pct >= t.planPct).length;
+    const avg = Math.round(tasks.reduce((s, t) => s + t.pct, 0) / tasks.length);
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('stat-open', open);
+    set('stat-critical', critical);
+    set('stat-blocked', blocked);
+    set('stat-late', late);
+    set('stat-avg', avg + '%');
+    set('pill-all', open);
+    set('pill-critical', critical);
+    set('pill-blocked', blocked);
+    set('pill-late', late);
+    set('pill-ok', ok);
+  }
+  computeStats();
+
+  // ─── Wire filter pills / search / project / sort ──────────────────────────
+  const FILTER_TABS = ['all', 'critical', 'blocked', 'late', 'ok'];
+  const filterPills = document.querySelectorAll('.filter-pills .filter-pill');
+  filterPills.forEach((pill, i) => {
+    pill.addEventListener('click', () => {
+      filterState.tab = FILTER_TABS[i];
+      filterPills.forEach(p => p.classList.remove('is-active'));
+      pill.classList.add('is-active');
+      renderTasks();
+    });
+  });
+
+  const searchInput = document.getElementById('search-input');
+  if (searchInput) searchInput.addEventListener('input', () => {
+    filterState.search = searchInput.value;
+    renderTasks();
+  });
+
+  // Person role dropdown (custom menu)
+  const roleWrap = document.getElementById('role-wrap');
+  const roleBtn = document.getElementById('role-btn');
+  const rolePop = document.getElementById('role-pop');
+  const roleLabel = document.getElementById('role-label');
+  if (roleBtn && rolePop) {
+    roleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      rolePop.classList.toggle('is-open');
+      // close others
+      const pp = document.getElementById('proj-pop');
+      const sp = document.getElementById('sort-pop');
+      if (pp) pp.classList.remove('is-open');
+      if (sp) sp.classList.remove('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!roleWrap.contains(e.target)) rolePop.classList.remove('is-open');
+    });
+    rolePop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        rolePop.querySelectorAll('.menu-item').forEach(x => {
+          x.classList.remove('is-active');
+          const ic = x.querySelector('svg');
+          if (ic) ic.style.opacity = '0';
+        });
+        m.classList.add('is-active');
+        const ic = m.querySelector('svg');
+        if (ic) ic.style.opacity = '1';
+        filterState.personRole = m.dataset.role;
+        roleLabel.textContent = m.dataset.role === 'assignee' ? t('Người phụ trách', 'Assignee') : t('Người giao việc', 'Assigner');
+        rolePop.classList.remove('is-open');
+        renderTasks();
+      });
+    });
+  }
+
+  // Person name search
+  const personSearch = document.getElementById('person-search');
+  if (personSearch) personSearch.addEventListener('input', () => {
+    filterState.personSearch = personSearch.value;
+    renderTasks();
+  });
+
+  const projSelect = document.getElementById('proj-select');
+  if (projSelect) projSelect.addEventListener('change', () => {
+    filterState.proj = projSelect.selectedIndex === 0 ? 'all' : projSelect.value;
+    renderTasks();
+  });
+
+  const sortSelect = document.getElementById('sort-select');
+  if (sortSelect) sortSelect.addEventListener('change', () => {
+    filterState.sort = ['deadline', 'workload', 'pct'][sortSelect.selectedIndex] || 'deadline';
+    renderTasks();
+  });
+
+  // Project filter dropdown (custom menu)
+  const projWrap = document.getElementById('proj-wrap');
+  const projBtn = document.getElementById('proj-btn');
+  const projPop = document.getElementById('proj-pop');
+  const projLabel = document.getElementById('proj-label');
+  if (projBtn && projPop) {
+    projBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      projPop.classList.toggle('is-open');
+      // close sort if open
+      const sp = document.getElementById('sort-pop');
+      if (sp) sp.classList.remove('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!projWrap.contains(e.target)) projPop.classList.remove('is-open');
+    });
+    projPop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        projPop.querySelectorAll('.menu-item').forEach(x => {
+          x.classList.remove('is-active');
+          const ic = x.querySelector('svg');
+          if (ic) ic.style.opacity = '0';
+        });
+        m.classList.add('is-active');
+        const ic = m.querySelector('svg');
+        if (ic) ic.style.opacity = '1';
+        filterState.proj = m.dataset.proj;
+        projLabel.textContent = m.dataset.proj === 'all' ? t('Mọi dự án', 'All projects') : m.dataset.proj;
+        projPop.classList.remove('is-open');
+        renderTasks();
+      });
+    });
+  }
+
+  // Sort dropdown (custom menu)
+  const sortWrap = document.getElementById('sort-wrap');
+  const sortBtn = document.getElementById('sort-btn');
+  const sortPop = document.getElementById('sort-pop');
+  const sortLabel = document.getElementById('sort-label');
+  const SORT_LABELS = {
+    deadline: () => t('Sắp theo: Deadline gần', 'Sort: Deadline (soonest)'),
+    workload: () => t('Sắp theo: Workload lớn → bé', 'Sort: Workload (high → low)'),
+    pct: () => t('Sắp theo: % thấp nhất', 'Sort: % Complete (lowest)'),
+  };
+  if (sortBtn && sortPop) {
+    sortBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sortPop.classList.toggle('is-open');
+      if (projPop) projPop.classList.remove('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!sortWrap.contains(e.target)) sortPop.classList.remove('is-open');
+    });
+    sortPop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sortPop.querySelectorAll('.menu-item').forEach(x => {
+          x.classList.remove('is-active');
+          const ic = x.querySelector('svg');
+          if (ic) ic.style.opacity = '0';
+        });
+        m.classList.add('is-active');
+        const ic = m.querySelector('svg');
+        if (ic) ic.style.opacity = '1';
+        filterState.sort = m.dataset.sort;
+        if (sortLabel) sortLabel.textContent = (SORT_LABELS[m.dataset.sort] || SORT_LABELS.deadline)();
+        sortPop.classList.remove('is-open');
+        renderTasks();
+      });
+    });
+  }
+
+  // apply initial sort (Deadline gần) so the default view is ordered
+  renderTasks();
+
+  // ─── Kanban view ───────────────────────────────────────────────────────
+  const KAN_COLS = [
+    { id: 'todo',    label: window.t('Chưa bắt đầu', 'Not started'),    color: 'var(--n-400)' },
+    { id: 'doing',   label: window.t('Đang thực hiện', 'In progress'),  color: 'var(--ptsc-blue-500)' },
+    { id: 'blocked', label: window.t('Đang bị vướng', 'Blocked'),   color: 'var(--status-over)' },
+    { id: 'review',  label: window.t('Sắp hoàn thành', 'Near done'),  color: 'var(--status-ok)' },
+  ];
+
+  // Default workflow stage derived from each task; drag can override it.
+  function defaultStage(t) {
+    if (t.blocked) return 'blocked';
+    if (t.pct === 0) return 'todo';
+    if (t.pct >= 80) return 'review';
+    return 'doing';
+  }
+  tasks.forEach(t => { if (!t.stage) t.stage = defaultStage(t); });
+
+  function kanCard(t) {
+    const acc = t.critical ? 'acc-over' : t.status === 'over' ? 'acc-over' : t.status === 'warn' ? 'acc-warn' : 'acc-ok';
+    const pillCls = t.critical ? 'pill-critical' : t.blocked ? 'pill-over' : t.status === 'over' ? 'pill-over' : t.status === 'warn' ? 'pill-warn' : 'pill-ok';
+    const pillLabel = t.critical ? 'Critical' : t.blocked ? window.t('Vướng', 'Blocked') : t.status === 'over' ? window.t('Vượt est', 'Over est.') : t.status === 'warn' ? window.t('Chậm', 'Behind') : window.t('Đúng KH', 'On track');
+    return `
+      <div class="kan-card ${acc}" draggable="true" data-id="${t.id}">
+        <div class="kan-card-top">
+          <span class="kid">${t.id}</span>
+          <span class="pill pill-neutral">${t.proj}</span>
+        </div>
+        <div class="ktitle">${t.title}</div>
+        <div class="kan-pct">
+          <div class="bar bar-brand"><span style="width:${t.pct}%"></span></div>
+          <span class="num">${t.pct}%</span>
+        </div>
+        <div class="kan-foot">
+          <div class="who">
+            <div class="avatar ${t.assignee.avatar} avatar-sm">${t.assignee.initials}</div>
+            <span class="nm">${t.assignee.name}</span>
+          </div>
+          <span class="pill ${pillCls}"><span class="dot"></span>${pillLabel}</span>
+        </div>
+        <div class="kan-foot" style="margin-top: var(--space-2)">
+          <span class="dl">Hạn ${t.deadline} · ${t.deadlineRel}</span>
+        </div>
+      </div>`;
+  }
+
+  function renderKanban() {
+    const board = document.getElementById('kanban-view');
+    if (!board) return;
+    const visible = getVisibleTasks();
+    board.innerHTML = KAN_COLS.map(col => {
+      const items = visible.filter(t => t.stage === col.id);
+      const cards = items.length
+        ? items.map(kanCard).join('')
+        : `<div class="kan-empty">${window.t('Không có đầu việc', 'No tasks')}</div>`;
+      return `
+        <div class="kan-col" data-col="${col.id}">
+          <div class="kan-col-head">
+            <span class="swatch" style="background:${col.color}"></span>
+            <span class="label">${col.label}</span>
+            <span class="count">${items.length}</span>
+          </div>
+          <div class="kan-body">${cards}</div>
+        </div>`;
+    }).join('');
+
+    // Card click → drawer
+    board.querySelectorAll('.kan-card').forEach(card => {
+      card.addEventListener('click', () => { if (!card.dataset.suppressClick) openDrawer(card.dataset.id); });
+      card.addEventListener('dragstart', (e) => {
+        card.classList.add('is-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', card.dataset.id);
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('is-dragging');
+        // brief guard so the drop's synthetic click doesn't open the drawer
+        card.dataset.suppressClick = '1';
+        setTimeout(() => { delete card.dataset.suppressClick; }, 50);
+      });
+    });
+
+    // Column drop zones
+    board.querySelectorAll('.kan-col').forEach(col => {
+      col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('is-drop-target'); });
+      col.addEventListener('dragleave', () => col.classList.remove('is-drop-target'));
+      col.addEventListener('drop', (e) => {
+        e.preventDefault();
+        col.classList.remove('is-drop-target');
+        const id = e.dataTransfer.getData('text/plain');
+        const t = tasks.find(x => x.id === id);
+        if (!t) return;
+        const newStage = col.dataset.col;
+        if (t.stage === newStage) return;
+        t.stage = newStage;
+        // keep the data model coherent with the column it lands in
+        t.blocked = newStage === 'blocked';
+        if (newStage !== 'blocked') t.critical = false;
+        renderKanban();
+      });
+    });
+  }
+
+  // ─── View toggle (table ↔ kanban) ──────────────────────────────────────
+  var viewMode = 'table';
+  const tableView = document.getElementById('table-view');
+  const kanbanView = document.getElementById('kanban-view');
+  const toolbarEl = document.querySelector('.toolbar');
+  const toggleBtn = document.getElementById('view-toggle-btn');
+  const toggleLabel = document.getElementById('view-toggle-label');
+  const toggleIcon = document.getElementById('view-toggle-icon');
+  const ICON_KANBAN = '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>';
+  const ICON_TABLE  = '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/>';
+
+  function setView(mode) {
+    viewMode = mode;
+    const isKanban = mode === 'kanban';
+    tableView.classList.toggle('view-hidden', isKanban);
+    kanbanView.classList.toggle('view-hidden', !isKanban);
+    // toolbar stays visible in both views
+    toggleLabel.textContent = isKanban ? t('Xem dạng bảng', 'Table view') : t('Xem dạng Kanban', 'Kanban view');
+    toggleIcon.innerHTML = isKanban ? ICON_TABLE : ICON_KANBAN;
+    if (isKanban) renderKanban();
+  }
+  if (toggleBtn) toggleBtn.addEventListener('click', () => setView(viewMode === 'table' ? 'kanban' : 'table'));
+
+  // ─── Drawer ──────────────────────────────────────────────────────────────
+  const drawer = document.getElementById('drawer');
+  const scrim = document.getElementById('drawer-scrim');
+  const closeBtn = document.getElementById('drawer-close');
+  const body = document.getElementById('drawer-body');
+  let activeTaskId = null;
+  let activePane = 'overview';
+
+  function openDrawer(id) {
+    activeTaskId = id;
+    activePane = 'overview';
+    document.querySelectorAll('.task-table tbody tr').forEach(r => r.classList.toggle('is-active', r.dataset.id === id));
+    document.querySelectorAll('#drawer-tabs .tab').forEach(t => t.classList.toggle('is-active', t.dataset.pane === 'overview'));
+    drawer.classList.add('is-open');
+    scrim.classList.add('is-open');
+    renderDrawer();
+  }
+  function closeDrawer() {
+    drawer.classList.remove('is-open');
+    scrim.classList.remove('is-open');
+    document.querySelectorAll('.task-table tbody tr').forEach(r => r.classList.remove('is-active'));
+  }
+  closeBtn.addEventListener('click', closeDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+  // Footer "Chỉnh sửa" → mở lại form giao việc (chế độ chỉnh sửa)
+  const drawerEditBtn = document.getElementById('drawer-edit');
+  if (drawerEditBtn) {
+    drawerEditBtn.addEventListener('click', () => {
+      const t = tasks.find(x => x.id === activeTaskId);
+      if (typeof openAssignTaskModal === 'function') {
+        openAssignTaskModal({ assigner: 'Phạm Tuấn Anh' });
+      } else if (typeof showToast === 'function') {
+        showToast({ title: 'Chỉnh sửa đầu việc', msg: `Mở biểu mẫu chỉnh sửa ${t ? t.id : ''}`, kind: 'info' });
+      }
+    });
+  }
+
+  document.querySelectorAll('#drawer-tabs .tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('#drawer-tabs .tab').forEach(x => x.classList.remove('is-active'));
+      t.classList.add('is-active');
+      activePane = t.dataset.pane;
+      renderDrawer();
+    });
+  });
+
+  function renderDrawer() {
+    const t = tasks.find(x => x.id === activeTaskId);
+    if (!t) return;
+    document.getElementById('drawer-id').textContent = t.id;
+    document.getElementById('drawer-title').textContent = t.title;
+
+    if (activePane === 'overview') body.innerHTML = paneOverview(t);
+    else if (activePane === 'progress') body.innerHTML = paneProgress(t);
+    else if (activePane === 'discussion') body.innerHTML = paneDiscussion(t);
+    else body.innerHTML = paneHistory(t);
+  }
+
+  function getAssigner(t) {
+    return t.assigner || (t.byMe
+      ? { name: 'Phạm Tuấn Anh', role: 'Phó phòng Xây lắp Hàng hải', avatar: 'avatar-c4', initials: 'TA' }
+      : { name: 'Dương Văn Lưu', role: 'Tổ trưởng Tổ thiết kế', avatar: 'avatar-c2', initials: 'VL' });
+  }
+
+  function paneOverview(t) {
+    const criticalBanner = t.critical ? `
+      <div class="crit-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+        <div>
+          <div class="strong" style="color:#fff">${window.t('Critical — cần xử lý ngay', 'Critical — act now')}</div>
+          <div class="t-body-sm" style="color:#fff; opacity:0.9; margin-top:2px">${t.critReason || window.t('Việc nghiêm trọng, ảnh hưởng tiến độ/an toàn — ưu tiên xử lý trước.', 'Serious issue affecting schedule/safety — prioritize.')}</div>
+        </div>
+      </div>` : '';
+    const blockedBanner = (t.blocked && !t.critical) ? `
+      <div class="row gap-3" style="padding: var(--space-3); background: var(--status-over-bg); border-radius: var(--r-md); margin-bottom: var(--space-4); align-items:flex-start">
+        <svg style="color: var(--status-over); flex-shrink:0; margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+        <div>
+          <div class="strong" style="color: var(--status-over-fg)">Đang bị vướng — chờ vendor xác nhận spec valve</div>
+          <div class="t-body-sm" style="color: var(--status-over-fg); opacity: 0.85; margin-top: 2px">Báo cáo bởi Mai Tuấn Hiệp · 27/05/2026 · 16:20</div>
+        </div>
+      </div>` : '';
+    const assigner = getAssigner(t);
+    const assignDate = t.assignDate || '25/05/2026';
+    return `
+      ${criticalBanner}
+      ${blockedBanner}
+      <div class="row gap-3 mb-4" style="align-items:center">
+        <div class="avatar avatar-lg ${t.assignee.avatar}">${t.assignee.initials}</div>
+        <div style="flex:1">
+          <div class="strong t-h3" style="font-size: var(--fs-18)">${t.assignee.name}</div>
+          <div class="muted t-body-sm">${t.assignee.role} · ${window.t('phụ trách', 'in charge of')} <strong>${t.assignee.share}%</strong></div>
+        </div>
+        <button class="btn btn-blue btn-sm">${window.t('Giao lại', 'Reassign')}</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row-spread" style="align-items:center">
+        <div class="row gap-3" style="align-items:center; min-width:0">
+          <div class="avatar avatar-sm ${assigner.avatar}">${assigner.initials}</div>
+          <div style="min-width:0">
+            <div class="t-overline">${window.t('Nhân sự giao việc', 'Assigned by')}</div>
+            <div class="strong t-body-sm" style="white-space:nowrap">${assigner.name} · <span class="muted" style="font-weight:400">${assigner.role}</span></div>
+          </div>
+        </div>
+        <div class="muted t-body-sm" style="white-space:nowrap">${window.t('Đã giao', 'Assigned')} ${assignDate}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-4)">
+        <div>
+          <div class="t-overline">${window.t('Ước lượng', 'Estimated')}</div>
+          <div class="t-h2 tnum mt-2">${t.est}h</div>
+        </div>
+        <div>
+          <div class="t-overline">${window.t('Đã log', 'Logged')}</div>
+          <div class="t-h2 tnum mt-2" style="color:${t.spent > t.est ? 'var(--status-over)' : 'var(--fg-strong)'}">${t.spent}h</div>
+        </div>
+        <div>
+          <div class="t-overline">${window.t('Chênh lệch', 'Variance')}</div>
+          <div class="t-h2 tnum mt-2" style="color:${t.spent > t.est ? 'var(--status-over)' : 'var(--status-ok)'}">${t.spent - t.est >= 0 ? '+' : ''}${t.spent - t.est}h</div>
+        </div>
+        <div>
+          <div class="t-overline">${window.t('Hạn chót', 'Deadline')}</div>
+          <div class="t-h2 tnum mt-2">${t.deadline}</div>
+          <div class="muted t-body-sm">${t.deadlineRel}</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="t-overline mb-3">${window.t('Tiến độ tổng', 'Overall progress')}</div>
+        <div class="row gap-3" style="align-items:center">
+          <div class="bar bar-brand" style="flex:1; min-width:0; height: 10px"><span style="width:${t.pct}%"></span></div>
+          <div class="strong tnum" style="font-size: var(--fs-20); font-family: var(--font-display); font-weight: 700">${t.pct}%</div>
+        </div>
+        <div class="muted t-body-sm mt-2">${window.t('Kế hoạch', 'Plan')} ${t.planPct}% · ${t.pct < t.planPct ? `<strong style="color: var(--status-warn)">${window.t('chậm', 'behind by')} ${t.planPct - t.pct}%</strong> ${window.t('so với kế hoạch', 'vs plan')}` : `<strong style="color: var(--status-ok)">${window.t('đúng kế hoạch', 'on plan')}</strong>`}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="t-overline mb-2">${window.t('Dự án & phân loại', 'Project & classification')}</div>
+        <div class="row gap-2 mb-2">
+          <span class="pill pill-neutral">${t.proj}</span>
+          <span class="pill pill-info">${window.t('Project · Lớn', 'Project · Large')}</span>
+          <span class="chip-priority chip-priority-high">${window.t('Ưu tiên cao', 'High priority')}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function paneProgress(t) {
+    // Big S-curve
+    const w = 480, h = 220;
+    const pts = 60;
+    const plan = [];
+    const actual = [];
+    for (let i = 0; i <= pts; i++) {
+      const tn = i / pts;
+      const ease = tn < 0.5 ? 2*tn*tn : 1 - Math.pow(-2*tn + 2, 2)/2;
+      const py = (1 - ease * (t.planPct / 100));
+      const ay = (1 - ease * (t.pct / 100));
+      const x = tn * (w - 40) + 30;
+      plan.push(`${x.toFixed(2)},${(py * (h - 50) + 20).toFixed(2)}`);
+      if (tn <= (t.pct / t.planPct)) {
+        actual.push(`${x.toFixed(2)},${(ay * (h - 50) + 20).toFixed(2)}`);
+      }
+    }
+    const lastA = actual[actual.length - 1] || '';
+    const [lx, ly] = lastA.split(',');
+
+    // History log
+    const who = t.assignee.name;
+    const assignerName = getAssigner(t).name;
+    const history = [
+      { date: '28/05/2026 · 09:15', who, pct: t.pct, note: 'Cập nhật tiến độ cuối ngày' },
+      { date: '27/05/2026 · 17:40', who, pct: Math.max(0, t.pct - 10), note: 'Hoàn thành phần khối lượng chính' },
+      { date: '26/05/2026 · 14:00', who, pct: Math.max(0, t.pct - 25), note: 'Bắt đầu triển khai đầu việc' },
+      { date: '25/05/2026 · 09:00', who: assignerName + ' (giao việc)', pct: 0, note: `Giao việc · est ${t.est}h · hạn ${t.deadline}` },
+    ];
+
+    return `
+      <div class="card" style="padding: var(--space-4); box-shadow:none">
+        <div class="row-spread mb-3">
+          <div>
+            <div class="t-overline">S-curve · kế hoạch ↔ thực tế</div>
+            <div class="muted t-body-sm">Kỳ: 25/05 → 28/05</div>
+          </div>
+          <div class="row gap-3 t-body-sm muted">
+            <span class="row gap-2"><span style="width:14px; height:2px; background: var(--ptsc-navy-700); display:inline-block"></span>Thực tế</span>
+            <span class="row gap-2"><span style="width:14px; border-top:1.5px dashed var(--n-400); display:inline-block; height:0"></span>Kế hoạch</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" style="width: 100%; height: auto">
+          <line x1="30" y1="${h-30}" x2="${w-10}" y2="${h-30}" stroke="var(--border-default)" stroke-width="1"/>
+          <line x1="30" y1="20" x2="30" y2="${h-30}" stroke="var(--border-default)" stroke-width="1"/>
+          <text x="12" y="${h-30}" font-size="10" fill="var(--fg-muted)">0%</text>
+          <text x="2" y="20" font-size="10" fill="var(--fg-muted)">100%</text>
+          <text x="30" y="${h-12}" font-size="10" fill="var(--fg-muted)">25/05</text>
+          <text x="${w-50}" y="${h-12}" font-size="10" fill="var(--fg-muted)">28/05</text>
+          <polyline points="${plan.join(' ')}" fill="none" stroke="var(--n-400)" stroke-width="2" stroke-dasharray="4 4"/>
+          <polyline points="${actual.join(' ')}" fill="none" stroke="var(--ptsc-navy-700)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${lastA ? `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--ptsc-navy-700)" stroke="#fff" stroke-width="2"/>` : ''}
+        </svg>
+      </div>
+
+      <div class="mt-6">
+        <div class="t-overline mb-3">Lịch sử % hoàn thành theo ngày (không sửa lùi được)</div>
+        ${history.map((h, i) => `
+          <div class="row gap-3" style="padding: var(--space-3) 0; border-bottom: 1px solid var(--border-default); align-items: flex-start">
+            <div style="width: 36px; text-align:right">
+              <div class="strong tnum">${h.pct}%</div>
+              ${i < history.length - 1 ? `<div class="t-body-sm" style="color: var(--status-ok); font-size: 10px">${h.pct - history[i+1].pct > 0 ? '+' + (h.pct - history[i+1].pct) : '—'}</div>` : ''}
+            </div>
+            <div style="flex:1; min-width: 0">
+              <div class="strong t-body-sm">${h.who}</div>
+              <div class="muted t-body-sm">${h.note}</div>
+            </div>
+            <div class="muted" style="font-size: 11px; font-family: var(--font-mono); white-space:nowrap">${h.date}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function paneDiscussion(t) {
+    const a = t.assignee;                 // người nhận việc
+    const g = getAssigner(t);             // người giao việc
+    return `
+      <div>
+        <div class="thread-system"><span class="dot"></span><strong>${g.name}</strong> đã giao việc cho ${a.name} · 25/05/2026 · 09:00</div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${g.avatar}">${g.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${g.name}</span><span class="when">25/05 · 09:02</span></div>
+            <div class="text">Anh giao em làm gói này, ưu tiên các hạng mục chính. Có gì vướng <span class="mention">@${a.name}</span> báo ngay nhé.</div>
+          </div>
+        </div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${a.avatar}">${a.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${a.name}</span><span class="when">25/05 · 09:14</span></div>
+            <div class="text">Em nhận. Sẽ bám tiến độ theo kế hoạch.</div>
+          </div>
+        </div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${a.avatar}">${a.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${a.name}</span><span class="when">27/05 · 16:20</span></div>
+            <div class="text">Có vài điểm cần xác nhận thêm với vendor. <span class="mention">@${g.name}</span> xem có cần escalate?</div>
+            <span class="attach"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.4 11.05L12 20.4a5 5 0 1 1-7-7l8.5-8.5a3 3 0 0 1 4 4L9.5 16.5a1 1 0 1 1-1.4-1.4l7.5-7.5"/></svg> tai-lieu-dinh-kem.pdf · 2.3 MB</span>
+          </div>
+        </div>
+
+        <div class="thread-msg">
+          <div class="avatar avatar-sm ${g.avatar}">${g.initials}</div>
+          <div class="body">
+            <div class="head-line"><span class="who">${g.name}</span><span class="when">28/05 · 09:30</span><span class="when" style="margin-left:auto; color: var(--ptsc-blue-500)">· đã đọc</span></div>
+            <div class="text">Em xử lý qua email cho nhanh. Anh hỗ trợ đẩy từ phía trên nếu cần.</div>
+          </div>
+        </div>
+
+        ${t.blocked ? `<div class="thread-system"><span class="dot"></span>Cờ <strong style="color:var(--status-over)">Blocker</strong> được bật bởi ${a.name} · 28/05 · 09:32</div>` : ''}
+      </div>
+
+      <div class="mt-6">
+        <div class="composer">
+          <textarea class="textarea" placeholder="Viết bình luận… (@ để nhắc tên)"></textarea>
+          <button class="btn-icon" aria-label="Đính kèm" style="height: 40px; align-self: flex-end">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.4 11.05L12 20.4a5 5 0 1 1-7-7l8.5-8.5a3 3 0 0 1 4 4L9.5 16.5a1 1 0 1 1-1.4-1.4l7.5-7.5"/></svg>
+          </button>
+          <button class="btn btn-primary" style="height: 40px">Gửi</button>
+        </div>
+        <div class="muted t-body-sm mt-2" style="font-size: 11px">Thảo luận bất đồng bộ theo đầu việc · không phải app nhắn tin real-time</div>
+      </div>
+    `;
+  }
+
+  function paneHistory(t) {
+    const who = t.assignee.name;
+    const assignerName = getAssigner(t).name;
+    const rows = [];
+    if (t.blocked) rows.push({ when: '28/05 · 09:32', who, what: 'Bật cờ <strong style="color:var(--status-over)">Blocker</strong> · "Chờ vendor xác nhận thông số kỹ thuật"' });
+    rows.push(
+      { when: '28/05 · 09:15', who, what: `% Hoàn thành <strong>${Math.max(0, t.pct - 10)}%</strong> → <strong>${t.pct}%</strong>` },
+      { when: '27/05 · 17:40', who, what: `% Hoàn thành <strong>${Math.max(0, t.pct - 25)}%</strong> → <strong>${Math.max(0, t.pct - 10)}%</strong>` },
+      { when: '27/05 · 17:35', who, what: 'Log giờ <strong>+6h</strong>' },
+      { when: '26/05 · 14:00', who, what: `% Hoàn thành <strong>15%</strong> → <strong>${Math.max(0, t.pct - 25)}%</strong>` },
+      { when: '25/05 · 09:00', who: assignerName, what: `Tạo việc · giao cho <strong>${who}</strong> · est <strong>${t.est}h</strong> · hạn <strong>${t.deadline}</strong>` },
+    );
+    return `
+      <div class="t-overline mb-4">Nhật ký thay đổi · trộn cùng dòng thời gian</div>
+      ${rows.map(h => `
+        <div class="row gap-3" style="padding: var(--space-3) 0; border-bottom: 1px solid var(--border-default); align-items: flex-start">
+          <div class="muted" style="font-size: 11px; font-family: var(--font-mono); width: 100px; flex-shrink: 0; padding-top: 2px">${h.when}</div>
+          <div style="flex: 1; min-width: 0">
+            <div class="strong t-body-sm">${h.who}</div>
+            <div class="t-body-sm muted">${h.what}</div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  // ─── Re-render dynamic chrome when language changes (VI ⇄ EN) ─────────────
+  window.addEventListener('ptsc:langchange', () => {
+    if (typeof roleLabel !== 'undefined' && roleLabel)
+      roleLabel.textContent = (filterState.personRole === 'assigner') ? t('Người giao việc', 'Assigner') : t('Người phụ trách', 'Assignee');
+    if (typeof projLabel !== 'undefined' && projLabel)
+      projLabel.textContent = (filterState.proj === 'all') ? t('Mọi dự án', 'All projects') : filterState.proj;
+    if (typeof sortLabel !== 'undefined' && sortLabel)
+      sortLabel.textContent = (SORT_LABELS[filterState.sort] || SORT_LABELS.deadline)();
+    if (typeof toggleLabel !== 'undefined' && toggleLabel)
+      toggleLabel.textContent = (viewMode === 'kanban') ? t('Xem dạng bảng', 'Table view') : t('Xem dạng Kanban', 'Kanban view');
+    renderTasks();
+    if (typeof viewMode !== 'undefined' && viewMode === 'kanban') renderKanban();
+    if (drawer && drawer.classList.contains('is-open')) renderDrawer();
+  });
+</script>
+</body>
+</html>

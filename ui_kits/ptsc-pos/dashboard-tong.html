@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard tổng · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  .filter-row {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-xs);
+    margin-bottom: var(--space-5);
+  }
+  .filter-row .filter-label { font-size: var(--fs-13); color: var(--fg-muted); font-weight: var(--fw-medium);}
+  .filter-row .select { width: auto; height: 32px; font-size: var(--fs-13); padding: 0 24px 0 10px;}
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card-l {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    padding: var(--space-5) var(--space-6);
+    display: flex; flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card-l .l { font-size: var(--fs-12); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--fg-muted); font-weight: var(--fw-semibold);}
+  .stat-card-l .v { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: 44px; line-height: 1; color: var(--fg-strong); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); margin-top: 10px;}
+  .stat-card-l .v .unit { font-size: var(--fs-20); color: var(--fg-muted); margin-left: 6px;}
+  .stat-card-l .d { font-size: var(--fs-13); color: var(--fg-muted); margin-top: 12px; display:flex; align-items:center; gap:6px;}
+  .stat-card-l .d.up { color: var(--status-ok); }
+  .stat-card-l .d.down { color: var(--status-over); }
+  .stat-card-l .corner-icon {
+    position: absolute; right: var(--space-5); top: var(--space-5);
+    width: 36px; height: 36px;
+    border-radius: var(--r-sm);
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+  }
+  .stat-card-l .corner-icon svg { width: 18px; height: 18px; }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-5);
+    margin-bottom: var(--space-5);
+  }
+  @media (max-width: 1100px) { .charts-row { grid-template-columns: 1fr; } }
+
+  /* Bar chart (departments) */
+  .bar-chart {
+    display: flex; flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .bar-line {
+    display: grid;
+    grid-template-columns: 200px 1fr 60px 80px;
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--fs-13);
+  }
+  .bar-line .dept { color: var(--fg-default); font-weight: var(--fw-medium);}
+  .bar-line .dept-sub { font-size: 11px; color: var(--fg-muted);}
+  .bar-bar {
+    height: 22px;
+    background: var(--n-150);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-bar > .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--ptsc-navy-700), var(--ptsc-blue-500));
+    border-radius: var(--r-sm);
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 10px;
+    color: #fff; font-weight: var(--fw-semibold); font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    transition: width 800ms var(--ease-out);
+  }
+  .bar-bar > .fill.warn { background: linear-gradient(90deg, #C2410C, var(--status-warn)); }
+  .bar-bar > .fill.ok { background: linear-gradient(90deg, #166534, var(--status-ok)); }
+  .bar-line .score { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); color: var(--fg-strong); text-align: right;}
+
+  /* Distribution donut */
+  .donut {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: var(--space-5);
+    align-items: center;
+  }
+  .donut svg { width: 180px; height: 180px; }
+  .donut-legend {
+    display: flex; flex-direction: column; gap: var(--space-2);
+  }
+  .donut-legend .leg-line {
+    display: grid;
+    grid-template-columns: 14px 1fr 40px 50px;
+    gap: 10px;
+    align-items: center;
+    font-size: var(--fs-13);
+  }
+  .donut-legend .sw {
+    width: 14px; height: 14px; border-radius: 3px;
+  }
+  .donut-legend .leg-line .v { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); color: var(--fg-strong); text-align: right;}
+  .donut-legend .leg-line .pct { font-variant-numeric: tabular-nums; color: var(--fg-muted); text-align: right; font-size: 12px;}
+
+  /* Top performers + anomalies */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-5);
+  }
+  @media (max-width: 1100px) { .bottom-row { grid-template-columns: 1fr; } }
+
+  .anomaly {
+    display: flex; gap: var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--border-default);
+    align-items: flex-start;
+  }
+  .anomaly:last-child { border-bottom: 0; }
+  .anomaly-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--r-sm);
+    display: flex; align-items:center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .anomaly-icon.warn { background: var(--status-warn-bg); color: var(--status-warn-fg); }
+  .anomaly-icon.over { background: var(--status-over-bg); color: var(--status-over-fg); }
+  .anomaly-icon svg { width: 18px; height: 18px; }
+  .anomaly .who { font-weight: var(--fw-semibold); color: var(--fg-strong); font-size: var(--fs-14); }
+  .anomaly .what { color: var(--fg-muted); font-size: var(--fs-13); line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Dashboard KPI</h1>
+      <p class="page-sub">Toàn công ty · Kỳ 05/2026 · 264 nhân sự · 10 tổ chuyên môn</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Xuất báo cáo PGĐ (PDF)
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-row">
+    <span class="filter-label">Bộ lọc:</span>
+    <select class="select">
+      <option>Tất cả tổ chuyên môn (10)</option>
+      <option>Khối Thiết kế & Kế hoạch</option>
+      <option>Khối Thi công & Chạy thử</option>
+      <option>Khối Hàng hải & Hậu cần</option>
+    </select>
+    <select class="select">
+      <option>Kỳ: Tháng 05 / 2026</option>
+      <option>Kỳ: Tháng 04 / 2026</option>
+      <option>Quý 2 / 2026</option>
+    </select>
+    <select class="select">
+      <option>Trạng thái: Tất cả</option>
+      <option>Đã chốt</option>
+      <option>Đang đánh giá</option>
+      <option>Quá hạn</option>
+    </select>
+    <div class="topbar-spacer"></div>
+    <span class="muted t-body-sm">Cập nhật lúc 14:32 · Tự động sau 5 phút</span>
+  </div>
+
+  <!-- KPI summary row -->
+  <div class="kpi-row">
+    <div class="stat-card-l">
+      <div class="corner-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+      </div>
+      <span class="l">Điểm KPI trung bình</span>
+      <div class="v"><span id="avg-kpi">87,4</span></div>
+      <div class="d up">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 10 8 6 12 10"/></svg>
+        +1,8 so với T4 · Toàn công ty xếp loại <strong>Tốt</strong>
+      </div>
+    </div>
+    <div class="stat-card-l">
+      <div class="corner-icon" style="background: var(--status-ok-bg); color: var(--status-ok-fg)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <span class="l">% đánh giá đúng hạn</span>
+      <div class="v"><span id="ontime">94</span><span class="unit">%</span></div>
+      <div class="d up">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 10 8 6 12 10"/></svg>
+        +6% · 252/269 đánh giá đã chốt đúng hạn
+      </div>
+    </div>
+    <div class="stat-card-l">
+      <div class="corner-icon" style="background: var(--status-warn-bg); color: var(--status-warn-fg)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+      </div>
+      <span class="l">Đang chờ chốt</span>
+      <div class="v"><span id="pending">17</span></div>
+      <div class="d">Trong đó <strong style="color:var(--status-over)">3 quá hạn</strong> chấm điểm</div>
+    </div>
+    <div class="stat-card-l">
+      <div class="corner-icon" style="background: var(--status-over-bg); color: var(--status-over-fg)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+      </div>
+      <span class="l">Điểm bất thường cần soi</span>
+      <div class="v"><span id="anomalies">5</span></div>
+      <div class="d">Vượt 2σ so với phòng — cần PGĐ xem lại</div>
+    </div>
+  </div>
+
+  <!-- Charts row: department comparison + distribution -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">So sánh giữa các phòng</div>
+          <div class="card-sub">Điểm KPI trung bình · Tháng 05/2026</div>
+        </div>
+        <button class="btn btn-ghost btn-sm">Đổi sang dạng heatmap</button>
+      </div>
+      <div class="bar-chart">
+        <div class="bar-line">
+          <div><div class="dept">Tổ Thiết Kế</div><div class="dept-sub">40 người · 40 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill ok" style="width:92%">92,4</div></div>
+          <div class="score">92,4</div>
+          <div><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ Kế Hoạch Hệ Thống</div><div class="dept-sub">14 người · 14 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill ok" style="width:90%">90,5</div></div>
+          <div class="score">90,5</div>
+          <div><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ Đấu Nối và Chạy Thử</div><div class="dept-sub">81 người · 81 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:88%">88,2</div></div>
+          <div class="score">88,2</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ Vận Chuyển và Lắp Đặt</div><div class="dept-sub">26 người · 26 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:87%">87,6</div></div>
+          <div class="score">87,6</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ XLHH trực tiếp - Cơ Khí</div><div class="dept-sub">15 người · 15 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:86%">86,4</div></div>
+          <div class="score">86,4</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ XLHH trực tiếp - Điện / TĐH</div><div class="dept-sub">19 người · 19 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:85%">85,8</div></div>
+          <div class="score">85,8</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Sà Lan</div><div class="dept-sub">25 người · 25 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:84%">84,2</div></div>
+          <div class="score">84,2</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ XLHH trực tiếp - Ráp/Hàn</div><div class="dept-sub">33 người · 33 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill" style="width:82%">82,9</div></div>
+          <div class="score">82,9</div>
+          <div><span class="pill pill-rating-good"><span class="dot"></span>Tốt</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ Hậu Cần</div><div class="dept-sub">7 người · 7 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill warn" style="width:79%">79,5</div></div>
+          <div class="score">79,5</div>
+          <div><span class="pill pill-rating-fair"><span class="dot"></span>Khá</span></div>
+        </div>
+        <div class="bar-line">
+          <div><div class="dept">Tổ Phương Tiện Hàng Hải</div><div class="dept-sub">4 người · 4 đánh giá</div></div>
+          <div class="bar-bar"><div class="fill warn" style="width:78%">78,1</div></div>
+          <div class="score">78,1</div>
+          <div><span class="pill pill-rating-fair"><span class="dot"></span>Khá</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Phân bố xếp loại</div>
+          <div class="card-sub">269 nhân sự · Tháng 05/2026</div>
+        </div>
+      </div>
+      <div class="donut">
+        <svg viewBox="0 0 42 42">
+          <!-- circle math: r=15.9155 → circumference 100. Use stroke-dasharray pct/100.
+               No background track needed — segments sum to 100%. -->
+          <!-- Xuất sắc 32% (starts at top, offset 0) -->
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#16A34A" stroke-width="6"
+                  stroke-dasharray="32 100" stroke-dashoffset="0" transform="rotate(-90 21 21)"
+                  style="transition: stroke-dasharray 800ms ease;"/>
+          <!-- Tốt 48% -->
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#2563EB" stroke-width="6"
+                  stroke-dasharray="48 100" stroke-dashoffset="-32" transform="rotate(-90 21 21)"/>
+          <!-- Khá 14% -->
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#F59E0B" stroke-width="6"
+                  stroke-dasharray="14 100" stroke-dashoffset="-80" transform="rotate(-90 21 21)"/>
+          <!-- Cần cải thiện 5% -->
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EA580C" stroke-width="6"
+                  stroke-dasharray="5 100" stroke-dashoffset="-94" transform="rotate(-90 21 21)"/>
+          <!-- Yếu 1% -->
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#DC2626" stroke-width="6"
+                  stroke-dasharray="1 100" stroke-dashoffset="-99" transform="rotate(-90 21 21)"/>
+          <text x="21" y="21" text-anchor="middle" dy="0.35em"
+                font-family="Be Vietnam Pro" font-weight="700" font-size="6" fill="#0C1226">269</text>
+          <text x="21" y="26" text-anchor="middle"
+                font-family="Be Vietnam Pro" font-weight="500" font-size="2.4" fill="#6B7A93">nhân sự</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="leg-line"><span class="sw" style="background:#16A34A"></span><span>Xuất sắc</span><span class="v">86</span><span class="pct">32%</span></div>
+          <div class="leg-line"><span class="sw" style="background:#2563EB"></span><span>Tốt</span><span class="v">129</span><span class="pct">48%</span></div>
+          <div class="leg-line"><span class="sw" style="background:#F59E0B"></span><span>Khá</span><span class="v">38</span><span class="pct">14%</span></div>
+          <div class="leg-line"><span class="sw" style="background:#EA580C"></span><span>Cần cải thiện</span><span class="v">13</span><span class="pct">5%</span></div>
+          <div class="leg-line"><span class="sw" style="background:#DC2626"></span><span>Yếu</span><span class="v">3</span><span class="pct">1%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top performers + anomalies -->
+  <div class="bottom-row">
+    <div class="card" style="padding: 0">
+      <div class="card-header" style="padding: var(--space-5) var(--space-6); margin: 0; border-bottom: 1px solid var(--border-default)">
+        <div>
+          <div class="card-title">Top performers</div>
+          <div class="card-sub">10 cá nhân điểm Y cao nhất kỳ này</div>
+        </div>
+        <button class="btn btn-ghost btn-sm">Xem toàn bộ →</button>
+      </div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th>Nhân sự</th>
+            <th>Phòng</th>
+            <th>TC1</th>
+            <th>Y</th>
+            <th>Xếp loại</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tnum strong">1</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c4">VL</div><span class="strong">Vũ Hoàng Long</span></div></td>
+            <td class="muted">Tổ Đấu Nối &amp; Chạy Thử</td>
+            <td class="tnum">9,8</td>
+            <td class="tnum strong">96,2</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td class="tnum strong">2</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c2">DL</div><span class="strong">Đặng Thị Lan</span></div></td>
+            <td class="muted">Tổ Thiết Kế</td>
+            <td class="tnum">9,7</td>
+            <td class="tnum strong">95,4</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td class="tnum strong">3</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c4">TA</div><span class="strong">Phạm Tuấn Anh</span></div></td>
+            <td class="muted">Tổ Thiết Kế</td>
+            <td class="tnum">9,4</td>
+            <td class="tnum strong">94,7</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td class="tnum strong">4</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c6">TH</div><span class="strong">Mai Tuấn Hiệp</span></div></td>
+            <td class="muted">Tổ Thiết Kế</td>
+            <td class="tnum">9,5</td>
+            <td class="tnum strong">94,1</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td class="tnum strong">5</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c3">HK</div><span class="strong">Hoàng Mạnh Khôi</span></div></td>
+            <td class="muted">Tổ XLHH trực tiếp - Cơ Khí</td>
+            <td class="tnum">9,3</td>
+            <td class="tnum strong">93,5</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td class="tnum strong">6</td>
+            <td><div class="row gap-2"><div class="avatar avatar-sm avatar-c6">BT</div><span class="strong">Bùi Thanh Tâm</span></div></td>
+            <td class="muted">Tổ XLHH trực tiếp - Điện / TĐH</td>
+            <td class="tnum">9,2</td>
+            <td class="tnum strong">92,8</td>
+            <td><span class="pill pill-rating-excellent"><span class="dot"></span>Xuất sắc</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="padding: 0">
+      <div class="card-header" style="padding: var(--space-5) var(--space-6); margin: 0; border-bottom: 1px solid var(--border-default)">
+        <div>
+          <div class="card-title">Điểm bất thường — cần soi</div>
+          <div class="card-sub">5 cá nhân lệch &gt;2σ so với phòng</div>
+        </div>
+        <button class="btn btn-ghost btn-sm">Lọc</button>
+      </div>
+      <div style="padding: 0 var(--space-5)">
+        <div class="anomaly">
+          <div class="anomaly-icon over">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="who">Phạm Văn Hùng · Tổ Hậu Cần</div>
+            <div class="what">Điểm Y = 62,3 — thấp hơn 28 điểm so với TB phòng. Cảnh báo: 4 việc trễ &gt;7 ngày kỳ này.</div>
+          </div>
+        </div>
+        <div class="anomaly">
+          <div class="anomaly-icon warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="who">Lê Văn Đức · Tổ XLHH trực tiếp - Cơ Khí</div>
+            <div class="what">Tải 138% kỳ này — vượt trần workload. Điểm TC1 bị cap ở 8,4. Xem có cần điều phối.</div>
+          </div>
+        </div>
+        <div class="anomaly">
+          <div class="anomaly-icon warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="who">Trương Quang Minh · Tổ Vận Chuyển &amp; Lắp Đặt</div>
+            <div class="what">Điểm Y nhảy từ 71 (T4) lên 94 (T5) — chênh lệch lớn, đề nghị HR xem lại bộ chứng từ.</div>
+          </div>
+        </div>
+        <div class="anomaly">
+          <div class="anomaly-icon over">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="who">Nguyễn Thị Hà · Tổ Kế Hoạch Hệ Thống</div>
+            <div class="what">3 kỳ liên tiếp xếp loại Yếu (&lt;60). Cần PGĐ + HR phối hợp xem xét nguyên nhân.</div>
+          </div>
+        </div>
+        <div class="anomaly">
+          <div class="anomaly-icon warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="who">Tổ trưởng Tổ Đấu Nối · 4 trường hợp</div>
+            <div class="what">Người đánh giá X có TB điểm TC1 cao bất thường (9,6 / kỳ) so với toàn công ty (8,2). Có thể nhẹ tay.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  if (!guardPage('dashboard-tong')) throw new Error('redirect');
+  mountShell({ active: 'dashboard-tong', crumbs: ['Hiệu suất · KPI', 'Dashboard KPI'] });
+
+  // Count-up
+  requestAnimationFrame(() => {
+    countUp(document.getElementById('avg-kpi'), 87.4, { duration: 900, decimals: 1 });
+    countUp(document.getElementById('ontime'), 94, { duration: 700 });
+    countUp(document.getElementById('pending'), 17, { duration: 600 });
+    countUp(document.getElementById('anomalies'), 5, { duration: 500 });
+  });
+</script>
+</body>
+</html>

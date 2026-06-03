@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cài đặt · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  /* ═══ Danh mục & Mail panel ════════════════════════════════════════════ */
+
+  /* Categories list */
+  .cat-list {
+    display: flex; flex-direction: column;
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+  .cat-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border-default);
+    transition: background var(--dur-fast);
+  }
+  .cat-row:first-child { border-top: 0; }
+  .cat-row:hover { background: var(--bg-hover); }
+  .cat-handle {
+    color: var(--n-300);
+    cursor: grab;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cat-handle:hover { color: var(--fg-muted); }
+  .cat-swatch {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cat-main {
+    display: flex; align-items: center; gap: var(--space-3);
+    min-width: 0;
+  }
+  .cat-info { min-width: 0; flex: 1; }
+  .cat-name {
+    font-weight: var(--fw-semibold); color: var(--fg-strong);
+    font-size: var(--fs-14);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cat-name-input {
+    width: 100%;
+    border: 1px solid var(--ptsc-cyan-500);
+    border-radius: var(--r-sm);
+    padding: 4px 8px;
+    font-size: var(--fs-14);
+    font-weight: var(--fw-semibold);
+    color: var(--fg-strong);
+    background: var(--bg-surface);
+  }
+  .cat-desc {
+    font-size: var(--fs-12); color: var(--fg-muted);
+    margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cat-usage {
+    font-size: var(--fs-12);
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cat-usage strong { color: var(--fg-strong); font-weight: var(--fw-semibold); }
+  .cat-actions { display: flex; gap: 4px; justify-content: flex-end; }
+
+  /* Hide usage column on narrow widths to free room for name */
+  @media (max-width: 1100px) {
+    .cat-usage { display: none; }
+  }
+  @media (max-width: 700px) {
+    .cat-row { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3); }
+    .cat-handle { display: none; }
+  }
+  .cat-action-btn {
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--r-sm);
+    color: var(--fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--dur-fast);
+  }
+  .cat-action-btn svg { width: 14px; height: 14px; }
+  .cat-action-btn:hover { background: var(--bg-sunken); color: var(--fg-default); border-color: var(--border-default); }
+  .cat-action-btn.danger:hover { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+
+  /* Color picker for new category */
+  .cat-color-grid {
+    display: flex; gap: 6px;
+    margin-top: 4px;
+  }
+  .cat-color-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform var(--dur-fast);
+  }
+  .cat-color-dot:hover { transform: scale(1.15); }
+  .cat-color-dot.is-on { border-color: var(--fg-strong); transform: scale(1.1); }
+
+  /* ─── Mail tabs ───────────────────────────────────────────────────── */
+  .mail-tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--bg-sunken);
+    border-radius: var(--r-md);
+    padding: 3px;
+    margin-bottom: var(--space-4);
+    width: fit-content;
+  }
+  .mail-tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px var(--space-4);
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-sm);
+    font-size: var(--fs-14);
+    font-weight: var(--fw-medium);
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: all var(--dur-fast);
+  }
+  .mail-tab svg { width: 16px; height: 16px; }
+  .mail-tab:hover { color: var(--fg-default); }
+  .mail-tab.is-active {
+    background: var(--bg-surface);
+    color: var(--ptsc-navy-700);
+    box-shadow: var(--shadow-sm);
+    font-weight: var(--fw-semibold);
+  }
+  .mail-count {
+    display: inline-block;
+    padding: 1px 6px;
+    background: var(--n-150);
+    color: var(--n-700);
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    font-weight: var(--fw-semibold);
+  }
+  .mail-tab.is-active .mail-count {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+  }
+
+  /* ─── Editor layout ───────────────────────────────────────────────── */
+  .mail-editor {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: var(--space-4);
+    min-height: 600px;
+  }
+  @media (max-width: 1000px) {
+    .mail-editor { grid-template-columns: 1fr; }
+  }
+
+  /* Template list (left) */
+  .mail-list {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: var(--space-2);
+    background: var(--bg-sunken);
+    border-radius: var(--r-md);
+    border: 1px solid var(--border-default);
+    align-content: start;
+  }
+  .mail-list-item {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: var(--space-3);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    background: transparent;
+    transition: background var(--dur-fast);
+    border: 1px solid transparent;
+  }
+  .mail-list-item:hover { background: var(--bg-surface); }
+  .mail-list-item.is-active {
+    background: var(--bg-surface);
+    border-color: var(--ptsc-navy-700);
+    box-shadow: 0 0 0 3px var(--ptsc-cyan-100);
+  }
+  .mail-list-item .mli-name {
+    font-weight: var(--fw-semibold);
+    color: var(--fg-strong);
+    font-size: var(--fs-13);
+    line-height: 1.25;
+  }
+  .mail-list-item .mli-tags {
+    display: flex; flex-wrap: wrap; gap: 3px;
+  }
+  .mail-list-item .mli-tag {
+    font-size: 10px;
+    background: var(--n-100);
+    color: var(--n-700);
+    padding: 1px 6px;
+    border-radius: var(--r-pill);
+    font-weight: var(--fw-medium);
+  }
+  .mail-list-item.is-active .mli-tag {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+  }
+  .mail-list-item .mli-meta {
+    font-size: 11px; color: var(--fg-muted);
+  }
+  .mail-list-add {
+    margin-top: var(--space-2);
+    border: 1px dashed var(--border-default);
+    background: transparent;
+    color: var(--fg-muted);
+    padding: var(--space-3);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-13);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    transition: all var(--dur-fast);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .mail-list-add:hover {
+    background: var(--bg-surface);
+    border-color: var(--ptsc-navy-300);
+    color: var(--ptsc-navy-700);
+  }
+  .mail-list-add svg { width: 14px; height: 14px; }
+
+  /* Composer (right) */
+  .mail-composer {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .composer-head {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--n-50);
+  }
+  .composer-name {
+    flex: 1;
+    border: 0; background: transparent;
+    font-family: var(--font-display);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-16);
+    padding: 0;
+    height: auto;
+  }
+  .composer-name:focus { outline: 0; }
+  .composer-actions { display: flex; gap: 6px; }
+
+  .composer-tags {
+    display: flex; flex-direction: column; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--bg-surface);
+  }
+  .tag-group {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .tag-label {
+    font-size: var(--fs-12);
+    color: var(--fg-muted);
+    font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+  }
+  .tag-chips {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .tag-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    font-size: 12px;
+    font-weight: var(--fw-medium);
+    background: var(--n-100);
+    color: var(--fg-muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all var(--dur-fast);
+    user-select: none;
+  }
+  .tag-chip:hover { background: var(--n-150); color: var(--fg-default); }
+  .tag-chip.is-on {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-color: var(--ptsc-cyan-300);
+    font-weight: var(--fw-semibold);
+  }
+
+  .composer-fields {
+    display: flex; flex-direction: column;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .composer-row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 8px var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .composer-row:last-child { border-bottom: 0; }
+  .composer-field-label {
+    font-size: var(--fs-12);
+    color: var(--fg-muted);
+    font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+  }
+  .composer-field-control { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .composer-input {
+    border: 0; background: transparent; height: auto; padding: 0;
+    font-size: var(--fs-14);
+    width: 100%;
+  }
+  .composer-input:focus { outline: 0; }
+  .addr-chip {
+    display: inline-flex;
+    padding: 3px 10px;
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-radius: var(--r-pill);
+    font-size: 12px;
+    font-weight: var(--fw-semibold);
+    font-family: var(--font-mono);
+  }
+  .addr-chip-soft {
+    color: var(--fg-muted);
+    font-size: var(--fs-12);
+  }
+
+  /* Toolbar */
+  .composer-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+    padding: 6px var(--space-3);
+    background: var(--n-50);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .ct-btn {
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; border-radius: var(--r-sm);
+    color: var(--fg-default);
+    cursor: pointer;
+    transition: background var(--dur-fast);
+  }
+  .ct-btn svg { width: 16px; height: 16px; }
+  .ct-btn:hover { background: var(--bg-hover); }
+  .ct-btn:active, .ct-btn.is-active {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+  }
+  .ct-btn-text {
+    width: auto;
+    padding: 0 10px;
+    gap: 4px;
+    font-size: var(--fs-13);
+    font-weight: var(--fw-medium);
+  }
+  .ct-sep {
+    width: 1px; height: 20px;
+    background: var(--border-default);
+    margin: 0 4px;
+  }
+
+  /* Body editor */
+  .composer-body {
+    padding: var(--space-5) var(--space-5);
+    min-height: 280px;
+    font-size: var(--fs-14);
+    line-height: 1.6;
+    color: var(--fg-default);
+    outline: 0;
+    overflow-y: auto;
+  }
+  .composer-body:focus { outline: 0; }
+  .composer-body ul, .composer-body ol { padding-left: 20px; margin: var(--space-2) 0; }
+  .composer-body p { margin: var(--space-2) 0; }
+  .composer-body blockquote {
+    border-left: 3px solid var(--ptsc-navy-300);
+    padding-left: var(--space-3);
+    color: var(--fg-muted);
+    margin: var(--space-3) 0;
+    font-style: italic;
+  }
+  .composer-body .var {
+    display: inline-block;
+    padding: 1px 6px;
+    margin: 0 2px;
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    border-radius: var(--r-sm);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: var(--fw-semibold);
+  }
+  .composer-body a { color: var(--ptsc-cyan-500); text-decoration: underline; }
+
+  /* Signature & attachments */
+  .composer-sig, .composer-attach {
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border-default);
+    background: var(--n-50);
+  }
+  .composer-sig-head, .composer-attach-head {
+    display: flex; align-items: center; gap: 6px;
+    font-size: var(--fs-12);
+    color: var(--fg-muted);
+    font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+    margin-bottom: 6px;
+  }
+  .composer-sig-edit {
+    margin-left: auto;
+    background: transparent;
+    border: 0;
+    color: var(--ptsc-navy-700);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .composer-sig-edit:hover { text-decoration: underline; }
+  .composer-sig-body {
+    color: var(--fg-default);
+    font-size: var(--fs-13);
+    line-height: 1.5;
+    padding: var(--space-2) 0;
+  }
+  .composer-sig-body .sig-name { font-weight: var(--fw-semibold); color: var(--fg-strong); }
+  .composer-sig-body .sig-title { color: var(--fg-muted); font-size: var(--fs-12); }
+  .composer-sig-body .sig-divider {
+    height: 2px; width: 36px;
+    background: var(--ptsc-navy-700);
+    margin: 6px 0;
+  }
+
+  .composer-attach-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .attach-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 8px 4px 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-12);
+  }
+  .attach-item svg.icon { width: 14px; height: 14px; color: var(--ptsc-navy-700); }
+  .attach-item .x {
+    cursor: pointer; color: var(--fg-muted);
+    width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+  }
+  .attach-item .x:hover { background: var(--bg-hover); color: var(--fg-default); }
+
+  /* Variable menu */
+  #var-pop .menu-item {
+    justify-content: flex-start;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  #var-pop .menu-item .var-desc {
+    margin-left: auto;
+    font-family: var(--font-sans);
+    color: var(--fg-muted);
+    font-size: 11px;
+    font-weight: var(--fw-medium);
+  }
+  #var-pop .var-section {
+    padding: 4px 12px;
+    font-size: 10px;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+    font-weight: var(--fw-semibold);
+    border-bottom: 1px solid var(--border-default);
+    margin-top: 4px;
+  }
+  #var-pop .var-section:first-child { margin-top: 0; }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Cài đặt</h1>
+      <p class="page-sub" id="settings-sub">Quản lý hồ sơ, tài khoản và tuỳ chọn hệ thống</p>
+    </div>
+  </div>
+
+  <div class="settings-layout">
+    <nav class="settings-nav" id="settings-nav">
+      <button class="settings-nav-item is-active" data-panel="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Hồ sơ
+      </button>
+      <button class="settings-nav-item" data-panel="account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="16" r="1.5"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
+        Tài khoản & quyền
+      </button>
+      <button class="settings-nav-item" data-panel="notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+        Thông báo
+      </button>
+      <button class="settings-nav-item admin-only" data-panel="catmail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        Danh mục &amp; Mail
+      </button>
+      <button class="settings-nav-item" data-panel="appearance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg>
+        Giao diện & Ngôn ngữ
+      </button>
+      <button class="settings-nav-item" data-panel="security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+        Bảo mật
+      </button>
+      <button class="settings-nav-item admin-only" data-panel="accounts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Quản trị tài khoản
+      </button>
+    </nav>
+
+    <div class="settings-content">
+      <!-- Profile -->
+      <section class="settings-panel is-active" data-panel="profile">
+        <div class="settings-card">
+          <div class="profile-head">
+            <div class="avatar" id="profile-avatar"></div>
+            <div>
+              <div class="profile-name" id="profile-name"></div>
+              <div class="profile-meta" id="profile-meta"></div>
+            </div>
+            <div style="margin-left:auto"><span class="acct-role-pill" id="profile-role-pill"></span></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Thông tin cá nhân</div>
+            <div class="settings-card-sub">Hiển thị trên hồ sơ và các báo cáo workload / KPI</div>
+          </div>
+          <div class="settings-form-grid">
+            <div>
+              <label class="field-label" for="pf-name">Họ và tên</label>
+              <input class="input" id="pf-name"/>
+            </div>
+            <div>
+              <label class="field-label" for="pf-id">Mã nhân viên</label>
+              <input class="input" id="pf-id" disabled/>
+            </div>
+            <div>
+              <label class="field-label" for="pf-title">Chức danh</label>
+              <input class="input" id="pf-title"/>
+            </div>
+            <div>
+              <label class="field-label" for="pf-email">Email công việc</label>
+              <input class="input" id="pf-email" type="email"/>
+            </div>
+            <div>
+              <label class="field-label" for="pf-phone">Điện thoại</label>
+              <input class="input" id="pf-phone" placeholder="VD: 0254 3838 555"/>
+            </div>
+            <div>
+              <label class="field-label" for="pf-group">Tổ nhóm</label>
+              <input class="input" id="pf-group" disabled/>
+            </div>
+          </div>
+          <div class="row gap-2" style="justify-content:flex-end; margin-top: var(--space-5)">
+            <button class="btn btn-secondary" data-reset>Khôi phục</button>
+            <button class="btn btn-primary" data-save>Lưu thay đổi</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Account & role -->
+      <section class="settings-panel" data-panel="account">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Vai trò & quyền truy cập</div>
+            <div class="settings-card-sub">Mức quyền quyết định những trang và thao tác bạn có thể dùng</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Loại tài khoản hiện tại</div>
+              <div class="setting-desc" id="role-desc"></div>
+            </div>
+            <div class="setting-control"><span class="acct-role-pill" id="role-pill"></span></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Quyền của bạn</div>
+              <div class="setting-desc" id="role-caps"></div>
+            </div>
+          </div>
+        </div>
+        <div class="settings-card admin-only">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Chuyển nhanh chế độ xem (demo)</div>
+            <div class="settings-card-sub">Trải nghiệm giao diện ở từng cấp quyền mà không cần đăng nhập lại</div>
+          </div>
+          <div class="row gap-2">
+            <button class="btn btn-secondary" id="switch-admin">Xem như Admin</button>
+            <button class="btn btn-secondary" id="switch-member">Xem như Member</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section class="settings-panel" data-panel="notifications">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Thông báo</div>
+            <div class="settings-card-sub">Chọn việc bạn muốn được nhắc</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Việc mới được giao</div>
+              <div class="setting-desc">Nhận thông báo khi có đầu việc giao cho bạn</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox" checked/><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Nhắc hạn chót</div>
+              <div class="setting-desc">Cảnh báo khi đầu việc sắp đến hạn hoặc quá hạn</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox" checked/><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Bình luận & thảo luận</div>
+              <div class="setting-desc">Khi có người nhắc tên hoặc trả lời trong đầu việc của bạn</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox" checked/><span class="slider"></span></label>
+          </div>
+          <div class="setting-row admin-only">
+            <div class="setting-info">
+              <div class="setting-label">Tổng hợp KPI cuối kỳ</div>
+              <div class="setting-desc">Báo cáo KPI toàn tổ khi kết thúc kỳ đánh giá</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox" checked/><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Email tổng hợp hằng tuần</div>
+              <div class="setting-desc">Bản tin tóm tắt workload & tiến độ vào sáng thứ Hai</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox"/><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Appearance & language -->
+      <section class="settings-panel" data-panel="appearance">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Giao diện & Ngôn ngữ</div>
+            <div class="settings-card-sub">Tuỳ chỉnh hiển thị cho phù hợp với bạn</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Ngôn ngữ hiển thị</div>
+              <div class="setting-desc">Áp dụng cho toàn bộ giao diện</div>
+            </div>
+            <div class="setting-control">
+              <div class="period-switch">
+                <button class="is-active" data-lang="vi">Tiếng Việt</button>
+                <button data-lang="en">English</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Định dạng số</div>
+              <div class="setting-desc">Cách hiển thị số thập phân và phần nghìn</div>
+            </div>
+            <div class="setting-control">
+              <div class="period-switch">
+                <button class="is-active">1.234,5</button>
+                <button>1,234.5</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Thu gọn thanh bên</div>
+              <div class="setting-desc">Hiển thị menu dạng biểu tượng để có thêm không gian</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox"/><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Security -->
+      <section class="settings-panel" data-panel="security">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Đổi mật khẩu</div>
+            <div class="settings-card-sub">Nên đổi mật khẩu định kỳ để giữ an toàn tài khoản</div>
+          </div>
+          <div class="settings-form-grid">
+            <div style="grid-column: 1 / -1">
+              <label class="field-label" for="sec-old">Mật khẩu hiện tại</label>
+              <input class="input" id="sec-old" type="password" placeholder="••••••••"/>
+            </div>
+            <div>
+              <label class="field-label" for="sec-new">Mật khẩu mới</label>
+              <input class="input" id="sec-new" type="password" placeholder="••••••••"/>
+            </div>
+            <div>
+              <label class="field-label" for="sec-new2">Nhập lại mật khẩu mới</label>
+              <input class="input" id="sec-new2" type="password" placeholder="••••••••"/>
+            </div>
+          </div>
+          <div class="row" style="justify-content:flex-end; margin-top: var(--space-5)">
+            <button class="btn btn-primary" data-save>Cập nhật mật khẩu</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Xác thực 2 lớp (2FA)</div>
+              <div class="setting-desc">Yêu cầu mã OTP khi đăng nhập trên thiết bị mới</div>
+            </div>
+            <label class="toggle setting-control"><input type="checkbox"/><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Phiên đăng nhập</div>
+              <div class="setting-desc">Đăng xuất khỏi tất cả thiết bị khác đang đăng nhập</div>
+            </div>
+            <button class="btn btn-secondary setting-control" onclick="showToast({title:'Đã đăng xuất các phiên khác', kind:'ok'})">Đăng xuất thiết bị khác</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Categories & Mail templates (admin only) -->
+      <section class="settings-panel admin-only" data-panel="catmail">
+
+        <!-- ─── Card: Danh mục công việc ───────────────────────────────── -->
+        <div class="settings-card">
+          <div class="settings-card-head row-spread" style="display:flex; align-items:flex-start; justify-content:space-between; gap: var(--space-3)">
+            <div>
+              <div class="settings-card-title">Danh mục công việc</div>
+              <div class="settings-card-sub">Hiển thị trong dropdown "Danh mục" của form Giao việc &amp; trang Theo dõi. Quản lý màu, mô tả và thứ tự.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="cat-add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Thêm danh mục
+            </button>
+          </div>
+
+          <div class="cat-list" id="cat-list">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- ─── Card: Mail templates ───────────────────────────────────── -->
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <div class="settings-card-title">Biểu mẫu Email</div>
+            <div class="settings-card-sub">Email tự động khi tick "T.báo Mail" lúc giao việc, hoặc khi chốt / nhắc KPI. Soạn biểu mẫu riêng cho từng loại.</div>
+          </div>
+
+          <!-- Sub-tabs Công việc / KPI -->
+          <div class="mail-tabs">
+            <button class="mail-tab is-active" data-mailtab="work">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+              Công việc
+              <span class="mail-count" id="work-count">3</span>
+            </button>
+            <button class="mail-tab" data-mailtab="kpi">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 4 4 5-5"/></svg>
+              KPI
+              <span class="mail-count" id="kpi-count">2</span>
+            </button>
+          </div>
+
+          <!-- Mail editor layout: list (left) + composer (right) -->
+          <div class="mail-editor">
+            <div class="mail-list" id="mail-list">
+              <!-- Populated via JS -->
+            </div>
+
+            <div class="mail-composer" id="mail-composer">
+              <!-- Header row: name + tags -->
+              <div class="composer-head">
+                <input class="input composer-name" id="tmpl-name" placeholder="Tên biểu mẫu (vd: Giao việc · Triển khai)"/>
+                <div class="composer-actions">
+                  <button class="btn btn-ghost btn-sm" id="tmpl-preview" title="Xem trước">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Xem trước
+                  </button>
+                  <button class="btn btn-secondary btn-sm" id="tmpl-save-draft">Lưu nháp</button>
+                  <button class="btn btn-primary btn-sm" id="tmpl-save">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+                    Lưu &amp; áp dụng
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tags (only for Công việc) -->
+              <div class="composer-tags" id="composer-tags">
+                <div class="tag-group">
+                  <label class="tag-label">Danh mục</label>
+                  <div class="tag-chips" id="tag-categories"></div>
+                </div>
+                <div class="tag-group">
+                  <label class="tag-label">Dự án</label>
+                  <div class="tag-chips" id="tag-projects">
+                    <span class="tag-chip" data-val="all">Tất cả dự án</span>
+                    <span class="tag-chip is-on" data-val="EPC-CDU">EPC-CDU</span>
+                    <span class="tag-chip is-on" data-val="GALLAF-3">GALLAF-3</span>
+                    <span class="tag-chip" data-val="TNHA">TNHA</span>
+                    <span class="tag-chip" data-val="FSO-LS">FSO-LS</span>
+                    <span class="tag-chip" data-val="BlockB">BlockB</span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <label class="tag-label">Nhóm / Tổ</label>
+                  <div class="tag-chips" id="tag-groups">
+                    <span class="tag-chip is-on" data-val="all">Tất cả tổ</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subject line + To/Cc/Bcc -->
+              <div class="composer-fields">
+                <div class="composer-row">
+                  <label class="composer-field-label">Người nhận</label>
+                  <div class="composer-field-control">
+                    <span class="addr-chip">{{nguoi_nhan.email}}</span>
+                    <span class="addr-chip-soft">Người được giao việc</span>
+                  </div>
+                </div>
+                <div class="composer-row">
+                  <label class="composer-field-label">CC</label>
+                  <div class="composer-field-control">
+                    <input class="input composer-input" id="tmpl-cc" placeholder="VD: {{nguoi_giao.email}}, to-truong@ptsc.com.vn"/>
+                  </div>
+                </div>
+                <div class="composer-row">
+                  <label class="composer-field-label">Tiêu đề</label>
+                  <div class="composer-field-control">
+                    <input class="input composer-input" id="tmpl-subject" placeholder="[{{du_an}}] Giao việc · {{ten_cv}} · Hạn {{deadline}}"/>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toolbar -->
+              <div class="composer-toolbar">
+                <button class="ct-btn" data-cmd="bold" title="Đậm (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/></svg></button>
+                <button class="ct-btn" data-cmd="italic" title="Nghiêng (Ctrl+I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button>
+                <button class="ct-btn" data-cmd="underline" title="Gạch chân (Ctrl+U)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg></button>
+                <div class="ct-sep"></div>
+                <button class="ct-btn" data-cmd="insertUnorderedList" title="Danh sách dấu chấm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+                <button class="ct-btn" data-cmd="insertOrderedList" title="Danh sách đánh số"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button>
+                <div class="ct-sep"></div>
+                <button class="ct-btn" data-cmd="createLink" title="Chèn liên kết"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg></button>
+                <button class="ct-btn" data-cmd="insertImage" title="Chèn ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></button>
+                <button class="ct-btn" data-cmd="formatBlock-blockquote" title="Trích dẫn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3-3 3-9 3-9H3V5h6v7c0 4-3 7-6 9zM15 21c3-3 3-9 3-9h-3V5h6v7c0 4-3 7-6 9z"/></svg></button>
+                <div class="ct-sep"></div>
+                <!-- Variable inserter -->
+                <div class="menu-wrap" id="var-wrap">
+                  <button class="ct-btn ct-btn-text" id="var-btn" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V7a2 2 0 0 1 2-2h2M4 12h6M16 7h2a2 2 0 0 1 2 2v10M20 12h-6"/></svg>
+                    Biến
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                  </button>
+                  <div class="menu-pop" id="var-pop" role="listbox" style="min-width: 260px"></div>
+                </div>
+                <div class="ct-sep"></div>
+                <button class="ct-btn ct-btn-text" id="sig-toggle" title="Bật/tắt chèn chữ ký">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M21 7h-5M21 7v5"/></svg>
+                  Chữ ký
+                </button>
+                <button class="ct-btn ct-btn-text" id="attach-btn" title="Đính kèm tệp">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  Đính kèm
+                </button>
+              </div>
+
+              <!-- Body editor -->
+              <div class="composer-body" contenteditable="true" id="tmpl-body"></div>
+
+              <!-- Signature block -->
+              <div class="composer-sig" id="composer-sig">
+                <div class="composer-sig-head">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg>
+                  Chữ ký
+                  <button class="composer-sig-edit" id="sig-edit-btn" type="button">Chỉnh</button>
+                </div>
+                <div class="composer-sig-body" contenteditable="false" id="tmpl-sig"></div>
+              </div>
+
+              <!-- Attachments list -->
+              <div class="composer-attach" id="composer-attach">
+                <div class="composer-attach-head">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  Tệp đính kèm <span class="muted">(tự động kèm theo mail)</span>
+                </div>
+                <div class="composer-attach-list" id="attach-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Account management (admin only) -->
+      <section class="settings-panel admin-only" data-panel="accounts">
+        <div class="settings-card">
+          <div class="settings-card-head row-spread" style="display:flex; align-items:flex-start; justify-content:space-between; gap: var(--space-3)">
+            <div>
+              <div class="settings-card-title">Quản trị tài khoản</div>
+              <div class="settings-card-sub">Phân quyền Admin / Member cho nhân sự trong tổ</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="acct-add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Thêm tài khoản
+            </button>
+          </div>
+          <table class="acct-table">
+            <thead>
+              <tr><th>Nhân sự</th><th>Tổ nhóm</th><th>Vai trò</th><th style="text-align:right">Trạng thái</th></tr>
+            </thead>
+            <tbody id="acct-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  mountShell({ active: 'settings', crumbs: ['Hệ thống', 'Cài đặt'] });
+
+  const acct = currentAccount();
+  const admin = isAdmin();
+
+  // Hide admin-only blocks for members
+  if (!admin) document.querySelectorAll('.admin-only').forEach(el => el.remove());
+
+  // Subtitle
+  document.getElementById('settings-sub').textContent = admin
+    ? 'Quản lý hồ sơ, tài khoản, phân quyền và tuỳ chọn hệ thống'
+    : 'Quản lý hồ sơ và tuỳ chọn cá nhân của bạn';
+
+  // Profile fill
+  const slug = acct.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,'.');
+  document.getElementById('profile-avatar').className = 'avatar ' + acct.avatar;
+  document.getElementById('profile-avatar').textContent = acct.initials;
+  document.getElementById('profile-name').textContent = acct.name;
+  document.getElementById('profile-meta').textContent = acct.title + ' · ' + acct.id;
+  const rolePill = document.getElementById('profile-role-pill');
+  rolePill.textContent = admin ? 'Admin' : 'Member';
+  rolePill.className = 'acct-role-pill ' + (admin ? 'acct-role-admin' : 'acct-role-member');
+
+  document.getElementById('pf-name').value = acct.name;
+  document.getElementById('pf-id').value = acct.id;
+  document.getElementById('pf-title').value = acct.title;
+  document.getElementById('pf-email').value = slug + '@ptsc.com.vn';
+  document.getElementById('pf-group').value = admin ? 'Phòng Xây lắp Hàng hải (XLHH)' : 'Tổ XLHH trực tiếp - Điện / TĐH';
+
+  // Account & role panel
+  document.getElementById('role-pill').textContent = admin ? 'Admin' : 'Member';
+  document.getElementById('role-pill').className = 'acct-role-pill ' + (admin ? 'acct-role-admin' : 'acct-role-member');
+  document.getElementById('role-desc').textContent = admin
+    ? 'Toàn quyền: giao việc, theo dõi tổ, chấm điểm KPI, xem dashboard và quản trị tài khoản.'
+    : 'Quyền cơ bản: xem & cập nhật công việc của mình và theo dõi KPI cá nhân.';
+  document.getElementById('role-caps').innerHTML = admin
+    ? 'Công Việc · Giao việc & Theo dõi · Heatmap · Dashboard Workload · Chấm điểm KPI · KPI của tôi · Dashboard KPI · Quản trị tài khoản'
+    : 'Công Việc (xem, check-in, cập nhật tiến độ) · KPI của tôi · Cài đặt cá nhân';
+
+  // Settings nav switching
+  const navItems = [...document.querySelectorAll('.settings-nav-item')];
+  const panels = [...document.querySelectorAll('.settings-panel')];
+  navItems.forEach(btn => {
+    btn.addEventListener('click', () => {
+      navItems.forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const target = btn.dataset.panel;
+      panels.forEach(p => p.classList.toggle('is-active', p.dataset.panel === target));
+    });
+  });
+
+  // Save / reset buttons
+  document.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', () => {
+    showToast({ title: 'Đã lưu', msg: 'Thay đổi của bạn đã được cập nhật.', kind: 'ok' });
+  }));
+  document.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('pf-name').value = acct.name;
+    document.getElementById('pf-title').value = acct.title;
+    showToast({ title: 'Đã khôi phục', kind: 'info' });
+  }));
+
+  // Lang toggle within appearance
+  document.querySelectorAll('[data-panel="appearance"] .period-switch').forEach(grp => {
+    grp.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      grp.querySelectorAll('button').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+    }));
+  });
+
+  // Admin: role switch shortcuts
+  const sa = document.getElementById('switch-admin');
+  const sm = document.getElementById('switch-member');
+  if (sa) sa.addEventListener('click', () => { localStorage.setItem('PTSC_ROLE','admin'); location.reload(); });
+  if (sm) sm.addEventListener('click', () => { localStorage.setItem('PTSC_ROLE','member'); showToast({title:'Đang chuyển sang chế độ Member…', kind:'info'}); setTimeout(()=>location.reload(), 500); });
+
+  // Admin: account management table
+  const tbody = document.getElementById('acct-tbody');
+  if (tbody && window.PTSC_DB) {
+    const adminIds = new Set([PTSC_ACCOUNTS.admin.id]);
+    const a = PTSC_ACCOUNTS.admin;
+    // Admin account always first, then everyone else as members
+    const adminRow = {
+      name: a.name, initials: (a.name.split(' ').slice(-2).map(w => w[0]).join('') || a.name[0]).toUpperCase(),
+      avatar: 'avatar-blue', id: a.id,
+      group: 'Phòng Xây lắp Hàng hải (XLHH)',
+      role: 'admin',
+    };
+    const people = window.PTSC_DB.personnel.filter(p => !adminIds.has(p.id)).slice(0, 7);
+    // Only Phạm Tuấn Anh is admin; everyone else is a member
+    const rows = [adminRow, ...people.map(p => ({
+      name: p.name, initials: p.initials, avatar: p.avatar, id: p.id,
+      group: p.groupShort || p.groupName || '',
+      role: adminIds.has(p.id) ? 'admin' : 'member',
+    }))];
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>
+          <div class="acct-user">
+            <div class="avatar avatar-sm ${r.avatar}">${r.initials}</div>
+            <div>
+              <div class="who-name">${r.name}</div>
+              <div class="who-sub">${r.id}</div>
+            </div>
+          </div>
+        </td>
+        <td class="muted">${r.group}</td>
+        <td><span class="acct-role-pill ${r.role === 'admin' ? 'acct-role-admin' : 'acct-role-member'}">${r.role === 'admin' ? 'Admin' : 'Member'}</span></td>
+        <td style="text-align:right"><span class="pill pill-ok">Đang hoạt động</span></td>
+      </tr>`).join('');
+  }
+  const acctAdd = document.getElementById('acct-add');
+  if (acctAdd) acctAdd.addEventListener('click', () => showToast({ title: 'Thêm tài khoản', msg: 'Mở biểu mẫu tạo tài khoản mới (demo).', kind: 'info' }));
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Danh mục & Mail (admin only)
+  // ═══════════════════════════════════════════════════════════════════════
+  if (admin) {
+    // ─── Categories ─────────────────────────────────────────────────────
+    const CAT_COLORS = ['#2563EB', '#059669', '#D97706', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#6B7280'];
+    let categories = [
+      { id: 'c1', name: 'Chuẩn bị thi công', color: '#2563EB', desc: 'Bóc tách bản vẽ, chuẩn bị vật tư, lập kế hoạch.', usage: 12 },
+      { id: 'c2', name: 'Triển khai',        color: '#059669', desc: 'Thi công cơ khí, lắp ráp, hàn, lắp đặt tại hiện trường.', usage: 28 },
+      { id: 'c3', name: 'Nghiệm thu / QC',   color: '#D97706', desc: 'Kiểm tra chất lượng, mời nghiệm thu nội bộ và Khách hàng.', usage: 7 },
+      { id: 'c4', name: 'Báo cáo & tài liệu', color: '#7C3AED', desc: 'Lập báo cáo tiến độ, hồ sơ as-built, lưu trữ tài liệu.', usage: 9 },
+      { id: 'c5', name: 'Đào tạo / hướng dẫn', color: '#0891B2', desc: 'Hướng dẫn quy trình, đào tạo an toàn, huấn luyện kỹ thuật.', usage: 3 },
+      { id: 'c6', name: 'Khác',              color: '#6B7280', desc: 'Các công việc không thuộc nhóm trên.', usage: 2 },
+    ];
+
+    const catList = document.getElementById('cat-list');
+    function renderCategories() {
+      catList.innerHTML = categories.map((c, i) => `
+        <div class="cat-row" data-id="${c.id}">
+          <div class="cat-handle" title="Kéo để sắp xếp">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/></svg>
+          </div>
+          <div class="cat-main">
+            <span class="cat-swatch" style="background: ${c.color}"></span>
+            <div class="cat-info">
+              <div class="cat-name">${c.name}</div>
+              <div class="cat-desc">${c.desc}</div>
+            </div>
+          </div>
+          <div class="cat-usage"><strong>${c.usage}</strong> lần dùng</div>
+          <div class="cat-actions">
+            <button class="cat-action-btn" data-action="edit" title="Chỉnh">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            </button>
+            <button class="cat-action-btn danger" data-action="del" title="Xoá">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      // Wire actions
+      catList.querySelectorAll('.cat-row').forEach(row => {
+        const id = row.dataset.id;
+        row.querySelector('[data-action="edit"]').addEventListener('click', () => editCategory(id, row));
+        row.querySelector('[data-action="del"]').addEventListener('click', () => {
+          const cat = categories.find(c => c.id === id);
+          if (!cat) return;
+          if (cat.usage > 0) {
+            showToast({ title: 'Không thể xoá', msg: `"${cat.name}" đang được dùng cho ${cat.usage} công việc. Vui lòng chuyển danh mục các CV trước.`, kind: 'warn' });
+            return;
+          }
+          categories = categories.filter(c => c.id !== id);
+          renderCategories();
+          updateMailCategoryChips();
+          showToast({ title: 'Đã xoá danh mục', kind: 'ok' });
+        });
+      });
+    }
+    function editCategory(id, row) {
+      const cat = categories.find(c => c.id === id);
+      if (!cat) return;
+      const info = row.querySelector('.cat-info');
+      info.innerHTML = `
+        <input class="cat-name-input" id="cat-edit-name" value="${cat.name}"/>
+        <div class="cat-color-grid">
+          ${CAT_COLORS.map(col => `<span class="cat-color-dot ${col === cat.color ? 'is-on' : ''}" data-col="${col}" style="background: ${col}"></span>`).join('')}
+        </div>
+      `;
+      const actions = row.querySelector('.cat-actions');
+      actions.innerHTML = `
+        <button class="cat-action-btn" data-action="save" title="Lưu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        </button>
+        <button class="cat-action-btn" data-action="cancel" title="Huỷ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      `;
+      const nameInp = info.querySelector('#cat-edit-name');
+      nameInp.focus(); nameInp.select();
+      let pickedColor = cat.color;
+      info.querySelectorAll('.cat-color-dot').forEach(d => {
+        d.addEventListener('click', () => {
+          info.querySelectorAll('.cat-color-dot').forEach(x => x.classList.remove('is-on'));
+          d.classList.add('is-on');
+          pickedColor = d.dataset.col;
+          row.querySelector('.cat-swatch').style.background = pickedColor;
+        });
+      });
+      actions.querySelector('[data-action="save"]').addEventListener('click', () => {
+        cat.name = nameInp.value.trim() || cat.name;
+        cat.color = pickedColor;
+        renderCategories();
+        updateMailCategoryChips();
+        showToast({ title: 'Đã lưu danh mục', kind: 'ok' });
+      });
+      actions.querySelector('[data-action="cancel"]').addEventListener('click', renderCategories);
+    }
+
+    document.getElementById('cat-add').addEventListener('click', () => {
+      const id = 'c' + (Date.now());
+      const color = CAT_COLORS[categories.length % CAT_COLORS.length];
+      categories.push({ id, name: 'Danh mục mới', color, desc: 'Mô tả ngắn về danh mục này…', usage: 0 });
+      renderCategories();
+      updateMailCategoryChips();
+      // Auto-edit the new row
+      const newRow = catList.querySelector(`[data-id="${id}"]`);
+      if (newRow) editCategory(id, newRow);
+    });
+    renderCategories();
+
+    // ─── Mail templates ─────────────────────────────────────────────────
+    const VARS = [
+      { section: 'Người', items: [
+        { k: '{{nguoi_giao.name}}', d: 'Tên người giao' },
+        { k: '{{nguoi_giao.email}}', d: 'Email người giao' },
+        { k: '{{nguoi_nhan.name}}', d: 'Tên người nhận' },
+        { k: '{{nguoi_nhan.email}}', d: 'Email người nhận' },
+      ]},
+      { section: 'Công việc', items: [
+        { k: '{{ten_cv}}', d: 'Tên công việc' },
+        { k: '{{du_an}}', d: 'Mã dự án' },
+        { k: '{{danh_muc}}', d: 'Danh mục' },
+        { k: '{{uoc_luong_gio}}', d: 'Ước lượng (giờ)' },
+        { k: '{{deadline}}', d: 'Hạn chót' },
+        { k: '{{mo_ta}}', d: 'Mô tả CV' },
+        { k: '{{link_cv}}', d: 'Link mở CV' },
+      ]},
+      { section: 'KPI', items: [
+        { k: '{{ky_danh_gia}}', d: 'Kỳ đánh giá' },
+        { k: '{{diem_tong}}', d: 'Tổng điểm Y' },
+        { k: '{{xep_loai}}', d: 'Xếp loại' },
+        { k: '{{he_so_kpi}}', d: 'Hệ số KPI' },
+        { k: '{{link_kpi}}', d: 'Link KPI' },
+      ]},
+    ];
+
+    const workTemplates = [
+      { id: 'w1', name: 'Giao việc mặc định', tags: ['Tất cả'], updated: '20/05', isDefault: true,
+        subject: '[{{du_an}}] Giao việc · {{ten_cv}} · Hạn {{deadline}}',
+        cc: '{{nguoi_giao.email}}',
+        body: `<p>Chào <span class="var">{{nguoi_nhan.name}}</span>,</p>
+<p>Bạn vừa được giao công việc <strong><span class="var">{{ten_cv}}</span></strong> thuộc dự án <span class="var">{{du_an}}</span>, danh mục <span class="var">{{danh_muc}}</span>.</p>
+<ul>
+  <li>Hạn chót: <span class="var">{{deadline}}</span></li>
+  <li>Ước lượng: <span class="var">{{uoc_luong_gio}}</span> giờ</li>
+  <li>Người giao: <span class="var">{{nguoi_giao.name}}</span></li>
+</ul>
+<p><strong>Mô tả:</strong> <span class="var">{{mo_ta}}</span></p>
+<p>Vui lòng mở chi tiết công việc tại <a href="{{link_cv}}">đây</a> và xác nhận khi bắt đầu.</p>
+<p>Trân trọng,</p>`
+      },
+      { id: 'w2', name: 'Nhắc deadline gần đến', tags: ['Triển khai', 'Nghiệm thu'], updated: '22/05',
+        subject: '⏰ Nhắc deadline: {{ten_cv}} còn lại 2 ngày',
+        cc: '{{nguoi_giao.email}}',
+        body: `<p>Chào <span class="var">{{nguoi_nhan.name}}</span>,</p>
+<p>Công việc <strong><span class="var">{{ten_cv}}</span></strong> sẽ đến hạn vào <span class="var">{{deadline}}</span>.</p>
+<p>Vui lòng kiểm tra tiến độ và cập nhật trạng thái sớm nhất.</p>
+<p><a href="{{link_cv}}">Mở công việc</a></p>`
+      },
+      { id: 'w3', name: 'Nghiệm thu hoàn thành', tags: ['Nghiệm thu / QC'], updated: '24/05',
+        subject: '[{{du_an}}] Đã hoàn thành · {{ten_cv}}',
+        cc: '',
+        body: `<p>Kính gửi <span class="var">{{nguoi_giao.name}}</span>,</p>
+<p>Công việc <strong><span class="var">{{ten_cv}}</span></strong> đã được hoàn thành và sẵn sàng nghiệm thu.</p>
+<p>Vui lòng phản hồi để chốt nghiệm thu trong vòng 24h.</p>`
+      },
+    ];
+
+    const kpiTemplates = [
+      { id: 'k1', name: 'Nhắc chấm điểm KPI', tags: [], updated: '25/05', isDefault: true,
+        subject: 'Nhắc nhở: Chấm điểm KPI kỳ {{ky_danh_gia}}',
+        cc: '',
+        body: `<p>Kính gửi Quý anh/chị,</p>
+<p>Kỳ đánh giá KPI <strong><span class="var">{{ky_danh_gia}}</span></strong> sắp đến hạn submit.</p>
+<p>Vui lòng truy cập <a href="{{link_kpi}}">trang Chấm điểm KPI</a> để hoàn tất đánh giá cho các thành viên được phân công.</p>
+<p>Trân trọng,</p>`
+      },
+      { id: 'k2', name: 'Thông báo kết quả KPI', tags: [], updated: '26/05',
+        subject: 'Kết quả KPI kỳ {{ky_danh_gia}} của bạn',
+        cc: '',
+        body: `<p>Chào <span class="var">{{nguoi_nhan.name}}</span>,</p>
+<p>Kết quả đánh giá KPI kỳ <span class="var">{{ky_danh_gia}}</span> đã được chốt:</p>
+<ul>
+  <li>Tổng điểm Y: <strong><span class="var">{{diem_tong}}</span></strong></li>
+  <li>Xếp loại: <strong><span class="var">{{xep_loai}}</span></strong></li>
+  <li>Hệ số KPI: <strong><span class="var">{{he_so_kpi}}</span></strong></li>
+</ul>
+<p>Chi tiết phân rã xem tại <a href="{{link_kpi}}">đây</a>.</p>`
+      },
+    ];
+
+    const SIG = `<div class="sig-divider"></div>
+<div class="sig-name">{{nguoi_giao.name}}</div>
+<div class="sig-title">Phòng Xây lắp Hàng hải · PTSC POS</div>
+<div class="sig-title">{{nguoi_giao.email}} · 0254 3838 555</div>`;
+
+    let mailTab = 'work';
+    let currentTpl = workTemplates[0];
+
+    const mailList = document.getElementById('mail-list');
+    const tplName = document.getElementById('tmpl-name');
+    const tplSubject = document.getElementById('tmpl-subject');
+    const tplCc = document.getElementById('tmpl-cc');
+    const tplBody = document.getElementById('tmpl-body');
+    const tplSig = document.getElementById('tmpl-sig');
+    const composerTags = document.getElementById('composer-tags');
+    const tagCategories = document.getElementById('tag-categories');
+
+    function updateMailCategoryChips() {
+      // build category chip selector from current categories
+      const tplCats = (currentTpl && currentTpl.tags) || [];
+      const allOn = tplCats.includes('Tất cả') || tplCats.length === 0;
+      tagCategories.innerHTML = `<span class="tag-chip ${allOn ? 'is-on' : ''}" data-val="__all__">Tất cả</span>` +
+        categories.map(c => `<span class="tag-chip ${tplCats.includes(c.name) ? 'is-on' : ''}" data-val="${c.name}"><span class="cat-swatch" style="background:${c.color}; width:7px; height:7px"></span>${c.name}</span>`).join('');
+      tagCategories.querySelectorAll('.tag-chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          ch.classList.toggle('is-on');
+        });
+      });
+    }
+
+    function templatesForTab() { return mailTab === 'work' ? workTemplates : kpiTemplates; }
+
+    function renderMailList() {
+      const list = templatesForTab();
+      mailList.innerHTML = list.map(t => `
+        <div class="mail-list-item ${t === currentTpl ? 'is-active' : ''}" data-id="${t.id}">
+          <div class="mli-name">${t.name}${t.isDefault ? ' <span class="mli-tag" style="background:var(--ptsc-cyan-100);color:var(--ptsc-navy-700)">Mặc định</span>' : ''}</div>
+          ${t.tags && t.tags.length ? `<div class="mli-tags">${t.tags.slice(0, 3).map(x => `<span class="mli-tag">${x}</span>`).join('')}</div>` : ''}
+          <div class="mli-meta">Cập nhật ${t.updated}</div>
+        </div>
+      `).join('') + `<button class="mail-list-add" id="mail-add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Tạo biểu mẫu mới
+      </button>`;
+      mailList.querySelectorAll('.mail-list-item').forEach(it => {
+        it.addEventListener('click', () => {
+          const t = list.find(x => x.id === it.dataset.id);
+          if (t) loadTemplate(t);
+        });
+      });
+      document.getElementById('mail-add').addEventListener('click', () => {
+        const arr = templatesForTab();
+        const newT = {
+          id: mailTab + (Date.now()),
+          name: 'Biểu mẫu mới',
+          tags: [],
+          updated: 'Hôm nay',
+          subject: '',
+          cc: '',
+          body: '<p>Soạn nội dung biểu mẫu tại đây…</p>',
+        };
+        arr.push(newT);
+        loadTemplate(newT);
+        renderMailList();
+        document.getElementById(mailTab + '-count').textContent = arr.length;
+        tplName.focus();
+        tplName.select();
+      });
+    }
+
+    function loadTemplate(t) {
+      currentTpl = t;
+      tplName.value = t.name;
+      tplSubject.value = t.subject;
+      tplCc.value = t.cc;
+      tplBody.innerHTML = t.body;
+      tplSig.innerHTML = SIG;
+      // Show tags only on work tab
+      composerTags.style.display = mailTab === 'work' ? '' : 'none';
+      updateMailCategoryChips();
+      renderMailList();
+    }
+
+    // Tab switching
+    document.querySelectorAll('.mail-tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.mail-tab').forEach(x => x.classList.remove('is-active'));
+        t.classList.add('is-active');
+        mailTab = t.dataset.mailtab;
+        const list = templatesForTab();
+        loadTemplate(list[0]);
+      });
+    });
+
+    // Toolbar
+    document.querySelectorAll('.ct-btn[data-cmd]').forEach(b => {
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.addEventListener('click', () => {
+        const cmd = b.dataset.cmd;
+        tplBody.focus();
+        if (cmd === 'createLink') {
+          const url = prompt('Nhập URL:');
+          if (url) document.execCommand('createLink', false, url);
+        } else if (cmd === 'insertImage') {
+          const url = prompt('Nhập URL ảnh:');
+          if (url) document.execCommand('insertImage', false, url);
+        } else if (cmd === 'formatBlock-blockquote') {
+          document.execCommand('formatBlock', false, '<blockquote>');
+        } else {
+          document.execCommand(cmd, false, null);
+        }
+      });
+    });
+
+    // Variables dropdown
+    const varBtn = document.getElementById('var-btn');
+    const varPop = document.getElementById('var-pop');
+    varPop.innerHTML = VARS.map(s => `
+      <div class="var-section">${s.section}</div>
+      ${s.items.map(v => `<div class="menu-item" data-var="${v.k}"><span>${v.k}</span><span class="var-desc">${v.d}</span></div>`).join('')}
+    `).join('');
+    varBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      varPop.classList.toggle('is-open');
+    });
+    document.addEventListener('click', e => {
+      if (!varBtn.parentElement.contains(e.target)) varPop.classList.remove('is-open');
+    });
+    varPop.querySelectorAll('.menu-item').forEach(m => {
+      m.addEventListener('mousedown', e => e.preventDefault());
+      m.addEventListener('click', () => {
+        tplBody.focus();
+        const html = `<span class="var" contenteditable="false">${m.dataset.var}</span>&nbsp;`;
+        document.execCommand('insertHTML', false, html);
+        varPop.classList.remove('is-open');
+      });
+    });
+
+    // Attach button (demo only)
+    const attachList = document.getElementById('attach-list');
+    let attachCount = 1;
+    attachList.innerHTML = `<span class="attach-item">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+      Quy_trinh_giao_viec.pdf <span class="muted">(284 KB)</span>
+      <span class="x" title="Xoá">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </span>
+    </span>`;
+    document.getElementById('attach-btn').addEventListener('click', () => {
+      attachCount++;
+      const item = document.createElement('span');
+      item.className = 'attach-item';
+      item.innerHTML = `
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+        Tep_dinh_kem_${attachCount}.pdf <span class="muted">(120 KB)</span>
+        <span class="x" title="Xoá">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </span>
+      `;
+      attachList.appendChild(item);
+      wireAttach();
+    });
+    function wireAttach() {
+      attachList.querySelectorAll('.x').forEach(x => {
+        x.onclick = () => x.closest('.attach-item').remove();
+      });
+    }
+    wireAttach();
+
+    // Signature toggle
+    document.getElementById('sig-toggle').addEventListener('click', () => {
+      const sig = document.getElementById('composer-sig');
+      sig.style.display = sig.style.display === 'none' ? '' : 'none';
+    });
+    document.getElementById('sig-edit-btn').addEventListener('click', () => {
+      const body = document.getElementById('tmpl-sig');
+      const editing = body.contentEditable === 'true';
+      body.contentEditable = editing ? 'false' : 'true';
+      body.style.outline = editing ? '' : '1px solid var(--ptsc-cyan-500)';
+      body.style.padding = editing ? '' : 'var(--space-2)';
+      body.style.borderRadius = editing ? '' : 'var(--r-sm)';
+      if (!editing) body.focus();
+    });
+
+    // Save buttons
+    document.getElementById('tmpl-save').addEventListener('click', () => {
+      if (!currentTpl) return;
+      currentTpl.name = tplName.value;
+      currentTpl.subject = tplSubject.value;
+      currentTpl.cc = tplCc.value;
+      currentTpl.body = tplBody.innerHTML;
+      currentTpl.tags = [...tagCategories.querySelectorAll('.tag-chip.is-on')].map(c => c.dataset.val).filter(v => v !== '__all__');
+      if (currentTpl.tags.length === 0) currentTpl.tags = ['Tất cả'];
+      currentTpl.updated = 'Vừa xong';
+      renderMailList();
+      showToast({ title: 'Đã lưu biểu mẫu', msg: `"${currentTpl.name}" sẽ được dùng cho các mail tiếp theo.`, kind: 'ok' });
+    });
+    document.getElementById('tmpl-save-draft').addEventListener('click', () => {
+      showToast({ title: 'Đã lưu nháp', kind: 'info' });
+    });
+    document.getElementById('tmpl-preview').addEventListener('click', () => {
+      showToast({ title: 'Xem trước', msg: 'Mở cửa sổ render email với dữ liệu mẫu (demo).', kind: 'info' });
+    });
+
+    // Tag-chip toggle for project/group
+    document.querySelectorAll('#tag-projects .tag-chip, #tag-groups .tag-chip').forEach(ch => {
+      ch.addEventListener('click', () => ch.classList.toggle('is-on'));
+    });
+
+    // Bootstrap
+    loadTemplate(workTemplates[0]);
+  }
+</script>
+</body>
+</html>

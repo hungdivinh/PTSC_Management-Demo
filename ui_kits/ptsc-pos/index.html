@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Đăng nhập · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<style>
+  html, body { background: var(--dark-bg); }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--dark-fg-default);
+    overflow: hidden;
+    position: relative;
+  }
+  .stage {
+    position: relative; min-height: 100vh;
+    display: grid; grid-template-columns: 1.1fr 0.9fr;
+  }
+  @media (max-width: 980px) { .stage { grid-template-columns: 1fr; } .stage .left-pane { display: none; } }
+
+  .bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(91, 143, 232, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 143, 232, 0.06) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 30% 50%, black 0%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 30% 50%, black 0%, transparent 75%);
+  }
+  .bg-halo {
+    position: absolute;
+    width: 1000px; height: 1000px;
+    left: -200px; top: -200px;
+    background: conic-gradient(from 0deg,
+      rgba(91, 143, 232, 0),
+      rgba(91, 143, 232, 0.18),
+      rgba(202, 238, 251, 0.22),
+      rgba(36, 57, 122, 0.10),
+      rgba(91, 143, 232, 0));
+    filter: blur(80px);
+    animation: spin 40s linear infinite;
+    opacity: 0.7;
+  }
+  .bg-halo-2 {
+    position: absolute;
+    width: 700px; height: 700px;
+    right: -150px; bottom: -150px;
+    background: radial-gradient(circle, rgba(200, 49, 42, 0.10), transparent 60%);
+    filter: blur(60px);
+    animation: pulse 8s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 0.9; transform: scale(1.08); }
+  }
+
+  .left-pane {
+    position: relative;
+    padding: var(--space-12);
+    display: flex; flex-direction: column; justify-content: space-between;
+    z-index: 2;
+  }
+  .brand-mark { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .brand-mark img { height: auto; width: 240px; display: block; }
+  .brand-mark .tagline {
+    font-family: var(--font-display);
+    font-size: var(--fs-13);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dark-fg-default);
+    white-space: nowrap;
+  }
+  .brand-mark .tagline .init { color: #E11D2D; }
+  .hero { max-width: 540px; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    padding: 6px 12px;
+    border-radius: var(--r-pill);
+    background: rgba(91, 143, 232, 0.10);
+    border: 1px solid rgba(91, 143, 232, 0.25);
+    color: var(--ptsc-cyan-200);
+    font-size: var(--fs-13); font-weight: var(--fw-medium);
+    margin-bottom: var(--space-5);
+  }
+  .hero-eyebrow .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--ptsc-cyan-200);
+    box-shadow: 0 0 8px var(--ptsc-cyan-200);
+  }
+  .hero-title {
+    font-family: var(--font-display); font-weight: var(--fw-bold);
+    font-size: clamp(36px, 4.5vw, 56px); line-height: 1.05;
+    letter-spacing: var(--tracking-tight);
+    color: var(--dark-fg-strong); margin: 0 0 var(--space-5) 0;
+  }
+  .hero-title em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--ptsc-cyan-200), var(--ptsc-blue-400));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-sub {
+    font-size: var(--fs-18); line-height: var(--lh-base);
+    color: var(--dark-fg-default); max-width: 520px;
+  }
+  .stat-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6);
+    padding-top: var(--space-8); border-top: 1px solid var(--dark-border);
+  }
+  .stat-row .stat-num {
+    font-family: var(--font-display); font-weight: var(--fw-bold);
+    font-size: var(--fs-36); color: var(--dark-fg-strong);
+    font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: var(--tracking-tight);
+  }
+  .stat-row .stat-label { font-size: var(--fs-13); color: var(--dark-fg-muted); margin-top: 6px; }
+  .copyright { font-size: 12px; color: var(--dark-fg-muted); }
+
+  .right-pane {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+    padding: var(--space-8);
+  }
+  .login-card {
+    width: 100%; max-width: 440px;
+    background: rgba(11, 20, 48, 0.65);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--r-xl);
+    padding: var(--space-10) var(--space-8);
+    box-shadow:
+      0 24px 64px rgba(0,0,0,0.40),
+      0 0 0 1px rgba(202, 238, 251, 0.05) inset,
+      var(--shadow-cyan-glow);
+    animation: card-in 600ms var(--ease-out) both;
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .login-head { margin-bottom: var(--space-6); }
+  .login-head .title {
+    font-family: var(--font-display); font-weight: var(--fw-semibold);
+    font-size: var(--fs-30); color: var(--dark-fg-strong);
+    margin: 0 0 var(--space-2) 0; letter-spacing: var(--tracking-snug);
+  }
+  .login-head .sub { font-size: var(--fs-14); color: var(--dark-fg-muted); }
+  .login-form { display: flex; flex-direction: column; gap: var(--space-4); }
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-label {
+    font-size: var(--fs-13); font-weight: var(--fw-medium);
+    color: var(--dark-fg-default); letter-spacing: var(--tracking-snug);
+  }
+  .form-input-wrap { position: relative; display: flex; align-items: center; }
+  .form-input-wrap svg {
+    position: absolute; left: 14px; width: 18px; height: 18px;
+    color: var(--dark-fg-muted); pointer-events: none;
+  }
+  .form-input {
+    width: 100%; height: 44px; padding: 0 16px 0 44px;
+    background: rgba(5, 10, 31, 0.6);
+    border: 1px solid var(--dark-border); border-radius: var(--r-md);
+    color: var(--dark-fg-strong); font-size: var(--fs-15);
+    font-family: var(--font-body);
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast), background var(--dur-fast);
+  }
+  .form-input::placeholder { color: var(--dark-fg-muted); }
+  .form-input:focus {
+    outline: none; border-color: var(--ptsc-blue-500);
+    background: rgba(5, 10, 31, 0.85);
+    box-shadow: 0 0 0 4px rgba(91, 143, 232, 0.18);
+  }
+  .pw-toggle {
+    position: absolute; right: 12px; border: 0; background: transparent;
+    color: var(--dark-fg-muted); padding: 6px; cursor: pointer; border-radius: var(--r-sm);
+  }
+  .pw-toggle:hover { color: var(--dark-fg-strong); }
+
+  .form-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: var(--fs-13); color: var(--dark-fg-default);
+  }
+  .checkbox {
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer; user-select: none;
+  }
+  .checkbox input {
+    appearance: none; width: 16px; height: 16px;
+    border: 1.5px solid var(--dark-border); border-radius: 4px;
+    background: rgba(5, 10, 31, 0.6); cursor: pointer;
+    transition: background var(--dur-fast);
+  }
+  .checkbox input:checked {
+    background: var(--ptsc-blue-500); border-color: var(--ptsc-blue-500);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 8.5L6.5 12L13 4.5'/></svg>");
+    background-size: contain;
+  }
+  .forgot { color: var(--ptsc-cyan-200); }
+  .forgot:hover { color: #fff; text-decoration: underline; }
+
+  .btn-signin {
+    margin-top: var(--space-3); height: 48px;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    background: linear-gradient(180deg, var(--ptsc-blue-500), var(--ptsc-navy-700));
+    color: #fff; font-size: var(--fs-15); font-weight: var(--fw-semibold);
+    border: 0; border-radius: var(--r-md); cursor: pointer;
+    box-shadow:
+      0 0 0 1px rgba(202, 238, 251, 0.15) inset,
+      0 8px 24px rgba(91, 143, 232, 0.30);
+    transition: transform var(--dur-fast), box-shadow var(--dur-fast), filter var(--dur-fast);
+    letter-spacing: var(--tracking-snug);
+  }
+  .btn-signin:hover {
+    filter: brightness(1.08);
+    box-shadow:
+      0 0 0 1px rgba(202, 238, 251, 0.25) inset,
+      0 12px 32px rgba(91, 143, 232, 0.40);
+  }
+  .btn-signin:active { transform: scale(0.99); }
+  .btn-signin svg { width: 18px; height: 18px; }
+
+  .divider {
+    display: flex; align-items: center; gap: var(--space-3);
+    color: var(--dark-fg-muted); font-size: var(--fs-12);
+    text-transform: uppercase; letter-spacing: var(--tracking-caps);
+    margin: var(--space-2) 0;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--dark-border);
+  }
+  .sso-btn {
+    width: 100%; height: 42px;
+    background: rgba(5, 10, 31, 0.4);
+    border: 1px solid var(--dark-border); border-radius: var(--r-md);
+    color: var(--dark-fg-strong); font-size: var(--fs-14); font-weight: var(--fw-medium);
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+    cursor: pointer;
+    transition: background var(--dur-fast), border-color var(--dur-fast);
+  }
+  .sso-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sso-btn:hover { background: rgba(91, 143, 232, 0.08); border-color: var(--ptsc-blue-500); }
+
+  .lang-pill {
+    position: absolute; top: var(--space-6); right: var(--space-6); z-index: 5;
+    display: inline-flex;
+    background: rgba(11, 20, 48, 0.6);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--dark-border);
+    border-radius: var(--r-pill);
+    padding: 3px;
+  }
+  .lang-pill button {
+    padding: 4px 12px; border: 0; background: transparent;
+    color: var(--dark-fg-muted);
+    font-size: var(--fs-13); font-weight: var(--fw-medium);
+    border-radius: var(--r-pill); cursor: pointer;
+    transition: color var(--dur-fast), background var(--dur-fast);
+  }
+  .lang-pill button.is-active { background: var(--ptsc-blue-500); color: #fff; }
+
+  /* Account / role chooser */
+  .role-choice { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--space-2); }
+  .role-choice-label {
+    font-size: var(--fs-13); font-weight: var(--fw-medium);
+    color: var(--dark-fg-default); letter-spacing: var(--tracking-snug);
+  }
+  .role-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .role-opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px;
+    background: rgba(5, 10, 31, 0.5);
+    border: 1px solid var(--dark-border); border-radius: var(--r-md);
+    cursor: pointer; text-align: left;
+    transition: border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
+  }
+  .role-opt:hover { border-color: var(--ptsc-blue-500); background: rgba(91,143,232,0.08); }
+  .role-opt.is-active {
+    border-color: var(--ptsc-blue-500);
+    background: rgba(91,143,232,0.12);
+    box-shadow: 0 0 0 3px rgba(91,143,232,0.18);
+  }
+  .role-opt .ro-dot {
+    width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+    border: 2px solid var(--dark-fg-muted);
+    transition: border-color var(--dur-fast), background var(--dur-fast);
+  }
+  .role-opt.is-active .ro-dot { border-color: var(--ptsc-blue-500); background: var(--ptsc-blue-500); box-shadow: inset 0 0 0 3px var(--dark-bg); }
+  .role-opt .ro-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .role-opt .ro-title { font-size: var(--fs-14); font-weight: var(--fw-semibold); color: var(--dark-fg-strong); }
+  .role-opt .ro-sub { font-size: 11px; color: var(--dark-fg-muted); line-height: 1.3; }
+</style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-halo"></div>
+  <div class="bg-halo-2"></div>
+
+  <div class="lang-pill" role="group" aria-label="Language">
+    <button class="is-active" data-lang="vi">VI</button>
+    <button data-lang="en">EN</button>
+  </div>
+
+  <div class="stage">
+    <section class="left-pane">
+      <div class="brand-mark">
+        <img src="../../assets/ptsc-pos-logo-dark.png" alt="PTSC POS" />
+        <div class="tagline"><span class="init">P</span>rofessional <span class="init">O</span>ne-stop <span class="init">S</span>ervices</div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          <span><strong style="color:#E11D2D">P</strong>rofessional <strong style="color:#E11D2D">O</strong>ne-stop <strong style="color:#E11D2D">S</strong>ervices · v2.6</span>
+        </div>
+        <h1 class="hero-title">
+          Công việc <em>minh bạch</em>,<br/>
+          KPI <em>công bằng</em>.
+        </h1>
+        <p class="hero-sub">
+          Nhìn thấy khối lượng công việc thật của từng người và tính KPI
+          tự động từ dữ liệu công việc — chứ không phải cảm tính.
+        </p>
+      </div>
+
+      <div>
+        <div class="stat-row">
+          <div><div class="stat-num">269</div><div class="stat-label">Nhân sự đang hoạt động</div></div>
+          <div><div class="stat-num">14</div><div class="stat-label">Phòng ban tham gia</div></div>
+          <div><div class="stat-num">2.847</div><div class="stat-label">Đầu việc trong kỳ</div></div>
+        </div>
+        <div class="copyright" style="margin-top: var(--space-6)">
+          © 2026 Tổng công ty Cổ phần Dịch vụ Kỹ thuật Dầu khí Việt Nam · PTSC
+        </div>
+      </div>
+    </section>
+
+    <section class="right-pane">
+      <div class="login-card">
+        <div class="login-head">
+          <h2 class="title">Đăng nhập</h2>
+          <p class="sub">Sử dụng tài khoản nội bộ PTSC để tiếp tục.</p>
+        </div>
+        <form class="login-form" onsubmit="event.preventDefault(); doLogin();">
+          <div class="role-choice">
+            <span class="role-choice-label">Loại tài khoản</span>
+            <div class="role-options" id="role-options">
+              <button type="button" class="role-opt is-active" data-role="admin" data-user="POS001202">
+                <span class="ro-dot"></span>
+                <span class="ro-text">
+                  <span class="ro-title">Admin</span>
+                  <span class="ro-sub">Quản lý · giao việc · chấm KPI</span>
+                </span>
+              </button>
+              <button type="button" class="role-opt" data-role="member" data-user="POS001106">
+                <span class="ro-dot"></span>
+                <span class="ro-text">
+                  <span class="ro-title">Member</span>
+                  <span class="ro-sub">Nhân sự · việc & KPI của tôi</span>
+                </span>
+              </button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="user">Tài khoản / Mã nhân viên</label>
+            <div class="form-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input class="form-input" id="user" type="text" placeholder="vd: POS001202" autocomplete="username" value="POS001202"/>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="pw">Mật khẩu</label>
+            <div class="form-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <input class="form-input" id="pw" type="password" placeholder="••••••••" autocomplete="current-password" value="ptsc-demo-pw"/>
+              <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" onclick="togglePw()">
+                <svg id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox">
+              <input type="checkbox" checked /> Giữ đăng nhập trên thiết bị này
+            </label>
+            <a href="#" class="forgot">Quên mật khẩu?</a>
+          </div>
+
+          <button class="btn-signin" type="submit">
+            <span>Đăng nhập</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+          </button>
+
+          <div class="divider">Hoặc</div>
+
+          <button type="button" class="sso-btn" onclick="doLogin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v4"/></svg>
+            Đăng nhập bằng PTSC SSO (Azure AD)
+          </button>
+
+          <div class="muted" style="text-align:center; margin-top: var(--space-2); font-size: 12px; color: var(--dark-fg-muted)">
+            <a href="hub.html" style="color: var(--ptsc-cyan-200)">Xem UI Kit hub →</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.querySelectorAll('.lang-pill button').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.lang-pill button').forEach(x => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+      });
+    });
+    function togglePw() {
+      const pw = document.getElementById('pw');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+    }
+
+    // Account / role chooser
+    let selectedRole = 'admin';
+    document.querySelectorAll('.role-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-opt').forEach(x => x.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        selectedRole = btn.dataset.role;
+        document.getElementById('user').value = btn.dataset.user;
+      });
+    });
+    function doLogin() {
+      localStorage.setItem('PTSC_ROLE', selectedRole === 'member' ? 'member' : 'admin');
+      localStorage.removeItem('PTSC_VIEWED_USER');
+      window.location = 'workload-canhan.html';
+    }
+  </script>
+</body>
+</html>

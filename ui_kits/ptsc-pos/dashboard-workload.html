@@ -1,0 +1,4194 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard Workload · PTSC POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../colors_and_type.css"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+  /* M7 specific */
+  /* Department tabs */
+  .dept-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: var(--space-5);
+    padding: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    overflow-x: auto;
+  }
+  .dept-tab {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: var(--r-sm);
+    background: transparent;
+    border: 0;
+    font-size: var(--fs-14);
+    font-weight: var(--fw-medium);
+    color: var(--fg-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--dur-fast), color var(--dur-fast);
+  }
+  .dept-tab:hover { background: var(--bg-hover); color: var(--fg-default); }
+  .dept-tab.is-active {
+    background: var(--ptsc-navy-700);
+    color: #fff;
+  }
+  .dept-tab .pct {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 6px;
+    border-radius: var(--r-pill);
+    background: var(--n-150);
+    color: var(--n-700);
+    font-weight: var(--fw-semibold);
+  }
+  .dept-tab.is-active .pct {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+  }
+  .dept-tab.is-active .pct.is-over { background: var(--status-over); color: #fff; }
+  .dept-tab .pct.is-over { background: var(--status-over-bg); color: var(--status-over-fg); }
+  .dept-tab.placeholder {
+    border: 1px dashed var(--border-default);
+    color: var(--fg-subtle);
+    background: transparent;
+    cursor: not-allowed;
+  }
+  .dept-tab.placeholder:hover { background: transparent; }
+
+  /* Sub-view toggle for department-level chart */
+  .view-mode {
+    display: inline-flex;
+    background: var(--bg-sunken);
+    border-radius: var(--r-sm);
+    padding: 3px;
+    border: 1px solid var(--border-default);
+  }
+  .view-mode button {
+    padding: 6px 14px;
+    border: 0;
+    background: transparent;
+    font-size: var(--fs-13);
+    font-weight: var(--fw-medium);
+    color: var(--fg-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background var(--dur-fast), color var(--dur-fast);
+  }
+  .view-mode button:hover { color: var(--fg-default); }
+  .view-mode button.is-active {
+    background: var(--bg-surface);
+    color: var(--ptsc-navy-700);
+    box-shadow: var(--shadow-sm);
+    font-weight: var(--fw-semibold);
+  }
+
+  .level-crumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-14);
+    color: var(--fg-muted);
+    margin-bottom: var(--space-3);
+  }
+  .level-crumb a, .level-crumb .here {
+    padding: 4px 10px;
+    border-radius: var(--r-sm);
+    text-decoration: none;
+  }
+  .level-crumb a { color: var(--fg-link); }
+  .level-crumb a:hover { background: var(--bg-hover); }
+  .level-crumb .here {
+    background: var(--ptsc-cyan-100);
+    color: var(--ptsc-navy-700);
+    font-weight: var(--fw-semibold);
+  }
+  .level-crumb .sep { color: var(--fg-subtle); }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  @media (max-width: 1100px){ .summary-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-card-2 {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-5);
+    display: flex; flex-direction: column; gap: var(--space-2);
+  }
+  .stat-card-2 .l { font-size: var(--fs-12); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--fg-muted); font-weight: var(--fw-semibold); }
+  .stat-card-2 .v { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-36); line-height: 1; color: var(--fg-strong); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight);}
+  .stat-card-2 .v .unit { font-size: var(--fs-18); color: var(--fg-muted); margin-left: 6px; font-weight: var(--fw-semibold);}
+  .stat-card-2 .v .pct { color: var(--status-over); }
+  .stat-card-2 .meta { font-size: var(--fs-13); color: var(--fg-muted); }
+
+  /* ─── Vertical column chart ────────────────────────────────────────────── */
+  .vchart {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: var(--space-3);
+    height: 480px;
+    margin: var(--space-4) 0 var(--space-6) 0;
+  }
+  .vchart-y {
+    position: relative;
+    height: 100%;
+    border-right: 1px solid var(--border-default);
+  }
+  .vchart-y .ytick {
+    position: absolute;
+    right: 8px;
+    font-size: 11px;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+  .vchart-plot {
+    position: relative;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .vchart-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .vchart-grid .gridline {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: var(--border-default);
+  }
+  .vchart-grid .threshold {
+    position: absolute;
+    left: 0; right: 0;
+    border-top: 1.5px dashed currentColor;
+    font-size: 10px;
+    font-weight: var(--fw-semibold);
+    color: var(--status-over);
+    z-index: 1;
+  }
+  .vchart-grid .threshold.capacity { color: var(--ptsc-navy-700); }
+  .vchart-grid .threshold .label {
+    position: absolute;
+    right: 4px;
+    top: -16px;
+    padding: 1px 6px;
+    background: var(--bg-surface);
+    border: 1px solid currentColor;
+    border-radius: var(--r-pill);
+    font-size: 10px;
+    letter-spacing: var(--tracking-snug);
+    font-variant-numeric: tabular-nums;
+  }
+  .vchart-cols {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center; /* Center elements horizontally when few items */
+    height: 100%;
+    gap: 12px;
+    padding: 4px 8px 0 8px;
+    z-index: 2;
+    min-width: 100%;
+  }
+  .vcol {
+    flex: 1 1 0;
+    min-width: 56px;
+    max-width: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    height: 100%;
+    position: relative;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .vcol:hover { transform: translateY(-2px); }
+  .vcol-bar {
+    position: relative;
+    margin-top: auto;
+    border-radius: 6px 6px 0 0;
+    transition: height 800ms var(--ease-out), filter var(--dur-fast);
+    min-height: 6px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .vcol:hover .vcol-bar { filter: brightness(1.06); }
+  
+  /* Premium Corporate Gradients */
+  .vcol-bar.is-over { 
+    background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%); 
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+  }
+  .vcol-bar.is-ok { 
+    background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%); 
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+  }
+  .vcol-bar.is-warn { 
+    background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%); 
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+  }
+  .vcol-bar.is-under { 
+    background: linear-gradient(180deg, #06B6D4 0%, #0891B2 100%); 
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+  }
+  
+  .vcol-pct {
+    position: absolute;
+    top: -34px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px) scale(0.85);
+    transform-origin: bottom center;
+    font-family: var(--font-display);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-13);
+    color: #fff;
+    background: var(--ptsc-navy-900);
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    box-shadow: 0 6px 16px rgba(15, 30, 72, 0.30);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-out), transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 5;
+  }
+  .vcol-pct::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: -4px;
+    transform: translateX(-50%) rotate(45deg);
+    width: 8px; height: 8px;
+    background: var(--ptsc-navy-900);
+  }
+  .vcol:hover .vcol-pct,
+  .vcol:focus-visible .vcol-pct {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  .vcol-people {
+    position: absolute;
+    bottom: 6px;
+    left: 0; right: 0;
+    text-align: center;
+    color: rgba(255,255,255,0.92);
+    font-size: 10px;
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.15);
+    pointer-events: none;
+  }
+  /* Person-mode chart: narrower bars, vertical labels in a synced strip below */
+  .vchart.is-person {
+    height: 660px;
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-rows: 480px 180px;
+    gap: var(--space-3) var(--space-3);
+  }
+  .vchart.is-person .vchart-y { grid-row: 1; }
+  .vchart.is-person .vchart-plot { grid-row: 1; }
+  .vchart.is-person .vchart-y-spacer { grid-row: 2; grid-column: 1; }
+  .vchart.is-person .vchart-labels {
+    grid-row: 2;
+    grid-column: 2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 4px 8px 0 8px;
+  }
+  /* Hide horizontal scrollbar on the bar plot so only one scrollbar shows (on the labels row) */
+  .vchart.is-person .vchart-plot {
+    scrollbar-width: none;
+  }
+  .vchart.is-person .vchart-plot::-webkit-scrollbar { display: none; }
+
+  .vchart.is-person .vcol {
+    min-width: 24px;
+    max-width: 34px;
+  }
+  .vchart.is-person .vchart-cols {
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .vchart.is-person .vchart-label-cell {
+    flex: 1 1 0;
+    min-width: 24px;
+    max-width: 34px;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    text-align: left;
+    line-height: 1.2;
+    font-size: 11px;
+    color: var(--fg-default);
+    display: flex;
+    gap: 4px;
+    overflow: hidden;
+    max-height: 100%;
+  }
+  .vchart.is-person .vchart-label-cell .lbl-name {
+    font-weight: var(--fw-semibold);
+    color: var(--fg-default);
+  }
+  .vchart.is-person .vchart-label-cell .lbl-sub {
+    font-size: 10px;
+    color: var(--fg-muted);
+  }
+  .vchart.is-person .vcol-people {
+    font-size: 10px;
+    bottom: 4px;
+  }
+
+  .vcol-label {
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: var(--fw-medium);
+    color: var(--fg-default);
+    text-align: center;
+    line-height: 1.2;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    min-height: 28px;
+  }
+  .vcol-sub {
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--fg-muted);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .vcol-badges {
+    position: absolute;
+    top: -38px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 3px;
+  }
+  .vcol-tinybadge {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: var(--fw-bold);
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    box-shadow: 0 0 0 1.5px var(--bg-surface);
+  }
+  .vcol-tinybadge.over { background: var(--status-over); }
+  .vcol-tinybadge.under { background: var(--status-warn); }
+
+  .legend-row {
+    display: flex; gap: var(--space-4);
+    font-size: var(--fs-13); color: var(--fg-muted);
+    flex-wrap: wrap;
+  }
+  .legend-row .legend-swatch {
+    width: 14px; height: 14px;
+    border-radius: 3px; margin-right: 6px;
+    vertical-align: middle; display: inline-block;
+  }
+  .legend-row .swatch-over { background: linear-gradient(180deg, #EF4444, #DC2626); }
+  .legend-row .swatch-ok { background: linear-gradient(180deg, #2563EB, #1D4ED8); }
+  .legend-row .swatch-warn { background: linear-gradient(180deg, #F59E0B, #D97706); }
+  .legend-row .swatch-under { background: linear-gradient(180deg, #06B6D4, #0891B2); }
+  .layout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .layout-grid > * { min-width: 0; }
+  @media (max-width: 1200px) { .layout-grid { grid-template-columns: 1fr; } }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1100px) {
+    .dashboard-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  /* Comparison bar chart (right side) */
+  .compare-chart {
+    padding: 0;
+  }
+  .compare-chart .compare-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 60px;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-default);
+    font-size: var(--fs-13);
+  }
+  .compare-chart .compare-row:last-child { border-bottom: 0; }
+  .compare-chart .compare-bar { height: 18px; background: var(--n-150); border-radius: 4px; overflow: hidden;}
+  .compare-chart .compare-bar > .fill {
+    height: 100%; border-radius: 4px;
+    transition: width 800ms var(--ease-out);
+    background: var(--ptsc-navy-700);
+  }
+  .compare-chart .fill.over { background: var(--status-over); }
+  .compare-chart .fill.under { background: var(--status-warn); }
+  .compare-chart .score { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); text-align: right; color: var(--fg-strong);}
+
+  /* Individual list (team-level) */
+  .person-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 120px 80px 80px 28px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    transition: background var(--dur-fast);
+    text-decoration: none;
+    color: inherit;
+  }
+  .person-row:last-child { border-bottom: 0; }
+  .person-row:hover { background: var(--bg-hover); text-decoration: none; }
+  .person-row .person-meta { font-size: 11px; color: var(--fg-muted); }
+  .person-row .name { font-weight: var(--fw-semibold); color: var(--fg-strong); font-size: var(--fs-14);}
+  .person-row .pct { font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); font-size: var(--fs-18); font-family: var(--font-display); text-align: right;}
+  .person-row .arrow { color: var(--fg-subtle); }
+
+  /* Level transition */
+  .level-view {
+    opacity: 1;
+    animation: level-in 280ms var(--ease-out);
+    animation-fill-mode: both;
+  }
+  @keyframes level-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .level-view { animation: none; opacity: 1; transform: none; }
+  }
+  .person-list-row {
+    display: grid;
+    grid-template-columns: 40px 1.5fr 1fr 120px 80px 40px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-default);
+    transition: background var(--dur-fast);
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .person-list-row:last-child { border-bottom: 0; }
+  .person-list-row:hover { background: var(--bg-hover); }
+
+  /* Horizontal Chart Specific styles */
+  .hchart-bar {
+    position: relative;
+    box-shadow: inset 0 -1.5px 0 rgba(0,0,0,0.12);
+  }
+  .hchart-bar.is-over { background: linear-gradient(90deg, #EF4444 0%, #DC2626 100%); }
+  .hchart-bar.is-ok { background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%); }
+  .hchart-bar.is-warn { background: linear-gradient(90deg, #F59E0B 0%, #D97706 100%); }
+  .hchart-bar.is-under { background: linear-gradient(90deg, #06B6D4 0%, #0891B2 100%); }
+  
+  .hchart-bar-tooltip {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: var(--ptsc-navy-900);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    font-size: 10px;
+    font-weight: bold;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-out), transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(15, 30, 72, 0.25);
+    z-index: 10;
+  }
+  .hchart-bar-tooltip::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 6px;
+    height: 6px;
+    background: var(--ptsc-navy-900);
+  }
+  .hchart-row:hover .hchart-bar-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .hchart-row:hover { background: var(--bg-hover); }
+  .hchart-row:hover .hchart-bar { filter: brightness(1.08); }
+
+  /* Radar & Scatter Plot micro-interactions */
+  .radar-point {
+    transition: r 0.2s, stroke-width 0.2s;
+  }
+  .radar-point:hover {
+    r: 6.5px;
+    stroke-width: 2.5px;
+  }
+  .risk-bubble {
+    transition: r 0.2s, filter 0.2s;
+  }
+  .risk-bubble-group:hover .risk-bubble {
+    filter: brightness(1.1) drop-shadow(0 6px 12px rgba(15, 30, 72, 0.25));
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+
+<template id="page-content">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Dashboard Workload</h1>
+      <p class="page-sub" id="page-sub">Phòng Xây Lắp Hàng Hải · 264 nhân sự · 10 tổ chuyên môn</p>
+    </div>
+    <div class="page-actions">
+      <div class="period-switch" role="group" aria-label="Period">
+        <button data-p="day">Ngày</button>
+        <button data-p="week" class="is-active">Tuần</button>
+        <button data-p="month">Tháng</button>
+      </div>
+      <div class="filter-pills">
+        <button class="filter-pill is-active" data-f="all">Tất cả</button>
+        <button class="filter-pill" data-f="over">Chỉ quá tải <span class="count">23</span></button>
+        <button class="filter-pill" data-f="under">Chỉ ít việc <span class="count">19</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Department tab strip -->
+  <div class="dept-tabs" id="dept-tabs"></div>
+
+  <!-- Summary row -->
+  <div class="summary-row" id="summary-row">
+    <div class="stat-card-2">
+      <span class="l">Tổng số người</span>
+      <div class="v"><span id="total-people">264</span></div>
+      <div class="meta" id="meta-people">Phân bố trên <strong>10 tổ chuyên môn</strong></div>
+    </div>
+    <div class="stat-card-2" style="border-color: rgba(239,69,58,0.30)">
+      <span class="l">% người quá tải</span>
+      <div class="v"><span class="pct"><span id="over-pct">8,6</span><span class="unit">%</span></span></div>
+      <div class="meta" id="meta-over">25 / 264 · vượt 110% tải</div>
+    </div>
+    <div class="stat-card-2">
+      <span class="l" id="top-over-label">Tổ tải cao nhất</span>
+      <div class="v" id="top-over-name" style="font-size:24px; line-height:1.2; letter-spacing:0">Kỹ thuật Quy trình</div>
+      <div class="meta" id="top-over-meta"><strong style="color:var(--status-over)">118%</strong> tải TB · 8/28 người vượt ngưỡng</div>
+    </div>
+    <div class="stat-card-2">
+      <span class="l" id="top-under-label">Tổ ít việc nhất</span>
+      <div class="v" id="top-under-name" style="font-size:24px; line-height:1.2; letter-spacing:0">Pháp chế</div>
+      <div class="meta" id="top-under-meta"><strong style="color:var(--status-warn)">58%</strong> tải TB · có thể bố trí thêm dự án</div>
+    </div>
+  </div>
+
+  <!-- LEVEL VIEW container -->
+  <div id="level-view" class="level-view"></div>
+</template>
+
+<script src="database.js"></script>
+<script src="app.js"></script>
+<script>
+  if (!guardPage('dashboard-workload')) throw new Error('redirect');
+  mountShell({ active: 'dashboard-workload', crumbs: ['Workload', 'Dashboard Workload'] });
+
+  // ─── Data: 3-level tree (Department → Team → Person) ─────────────────────
+  // % = avg workload over capacity for the selected period.
+  const data = {
+  "departments": [
+    {
+      "id": "thiet-ke",
+      "name": "Tổ Thiết Kế",
+      "short": "Thiết kế",
+      "pct": 90,
+      "people": 40,
+      "over": 1,
+      "under": 6,
+      "teams": [
+        {
+          "id": "thiet-ke-sub",
+          "name": "Tổ Thiết Kế",
+          "short": "Thiết kế",
+          "pct": 90,
+          "people": 40,
+          "over": 1,
+          "under": 6,
+          "people_": [
+            {
+              "id": "POS001106",
+              "name": "Lê Nguyễn Minh Hoàng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "MH",
+              "pct": 128
+            },
+            {
+              "id": "POS000840",
+              "name": "Nguyễn Trọng Trịnh",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c5",
+              "initials": "TT",
+              "pct": 109
+            },
+            {
+              "id": "POS001108",
+              "name": "Phan Hồng Duy",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "HD",
+              "pct": 108
+            },
+            {
+              "id": "POS001279",
+              "name": "Trần Việt Dũng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "VD",
+              "pct": 108
+            },
+            {
+              "id": "POS001100",
+              "name": "Nguyễn Tấn Dũng",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c6",
+              "initials": "TD",
+              "pct": 105
+            },
+            {
+              "id": "POS000702",
+              "name": "Lê Văn Dư",
+              "role": "Tổ phó Tổ thiết kế",
+              "avatar": "avatar-c1",
+              "initials": "VD",
+              "pct": 104
+            },
+            {
+              "id": "POS001073",
+              "name": "Nguyễn Hải Hưng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "HH",
+              "pct": 104
+            },
+            {
+              "id": "POS001079",
+              "name": "Nguyễn Văn Vũ Hưng",
+              "role": "Chuyên viên thi công \nđấu nối & chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VH",
+              "pct": 103
+            },
+            {
+              "id": "POS001246",
+              "name": "Dương Ngọc Trai",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "NT",
+              "pct": 103
+            },
+            {
+              "id": "POS001341",
+              "name": "Phạm Đức Chính",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c6",
+              "initials": "ĐC",
+              "pct": 102
+            },
+            {
+              "id": "POS001262",
+              "name": "Phạm Thị Minh Châu",
+              "role": "Chuyên viên cấp cao (mảng công nghệ)",
+              "avatar": "avatar-c1",
+              "initials": "MC",
+              "pct": 101
+            },
+            {
+              "id": "POS001417",
+              "name": "Nguyễn Thị Ngọc Linh",
+              "role": "Chuyên viên Thiết kế thi công hàng hải",
+              "avatar": "avatar-c1",
+              "initials": "NL",
+              "pct": 101
+            },
+            {
+              "id": "POS001241",
+              "name": "Ngô Tiến Anh",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "TA",
+              "pct": 100
+            },
+            {
+              "id": "POS001412",
+              "name": "Phan Viết Sửu",
+              "role": "Chuyên viên cấp cao mảng thiết kế điện",
+              "avatar": "avatar-c1",
+              "initials": "VS",
+              "pct": 99
+            },
+            {
+              "id": "POS000957",
+              "name": "Nguyễn Thanh Sơn",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "TS",
+              "pct": 98
+            },
+            {
+              "id": "POS001214",
+              "name": "Nguyễn Quốc Gia Liêm",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "GL",
+              "pct": 98
+            },
+            {
+              "id": "POS001003",
+              "name": "Tô Hạ Long",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "HL",
+              "pct": 97
+            },
+            {
+              "id": "POS001006",
+              "name": "Nguyễn Văn Tùng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "VT",
+              "pct": 96
+            },
+            {
+              "id": "POS000921",
+              "name": "Kim Ngọc Dũng",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c6",
+              "initials": "ND",
+              "pct": 95
+            },
+            {
+              "id": "POS001211",
+              "name": "Mai Tuấn Hiệp",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c3",
+              "initials": "TH",
+              "pct": 94
+            },
+            {
+              "id": "POS001182",
+              "name": "Nguyễn Chí Kiên",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c1",
+              "initials": "CK",
+              "pct": 93
+            },
+            {
+              "id": "POS001289",
+              "name": "Lữ Thành Phong",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "TP",
+              "pct": 93
+            },
+            {
+              "id": "POS001156",
+              "name": "Vũ Trần Nam Long",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c5",
+              "initials": "NL",
+              "pct": 92
+            },
+            {
+              "id": "POS000866",
+              "name": "Nguyễn Hồng Quân",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c2",
+              "initials": "HQ",
+              "pct": 90
+            },
+            {
+              "id": "POS001282",
+              "name": "Lê Hữu Thắng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "HT",
+              "pct": 90
+            },
+            {
+              "id": "POS001361",
+              "name": "Phạm Huy Hiệu",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "HH",
+              "pct": 87
+            },
+            {
+              "id": "POS000704",
+              "name": "Dương Văn Lưu",
+              "role": "Tổ trưởng Tổ thiết kế",
+              "avatar": "avatar-c2",
+              "initials": "VL",
+              "pct": 86
+            },
+            {
+              "id": "POS001249",
+              "name": "Võ Trần Anh Tuấn",
+              "role": "Chuyên viên thiết kế đường ống ngầm",
+              "avatar": "avatar-c4",
+              "initials": "AT",
+              "pct": 85
+            },
+            {
+              "id": "POS001238",
+              "name": "Đỗ Hữu Vượng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "HV",
+              "pct": 83
+            },
+            {
+              "id": "POS001035",
+              "name": "Hồ Thanh Phong",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c1",
+              "initials": "TP",
+              "pct": 81
+            },
+            {
+              "id": "POS001209",
+              "name": "Trần Phạm Thanh Tân",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "TT",
+              "pct": 81
+            },
+            {
+              "id": "POS001004",
+              "name": "Vũ Tuấn Minh",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c1",
+              "initials": "TM",
+              "pct": 79
+            },
+            {
+              "id": "POS001372",
+              "name": "Nguyễn Hữu Ân",
+              "role": "Chuyên viên cấp cao (Mảng thiết kế tự động hóa)",
+              "avatar": "avatar-c4",
+              "initials": "HÂ",
+              "pct": 76
+            },
+            {
+              "id": "POS000895",
+              "name": "Phạm Thế Chung",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c1",
+              "initials": "TC",
+              "pct": 75
+            },
+            {
+              "id": "POS000501",
+              "name": "Lê Quang Huy",
+              "role": "Chuyên viên thiết kế thi công hàng hải",
+              "avatar": "avatar-c4",
+              "initials": "QH",
+              "pct": 62
+            },
+            {
+              "id": "POS001183",
+              "name": "Trương Nguyễn Hoàng Khánh",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "HK",
+              "pct": 60
+            },
+            {
+              "id": "POS001386",
+              "name": "Trầm Phúc Vinh",
+              "role": "Chuyên viên thiết kế đấu nối chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "PV",
+              "pct": 60
+            },
+            {
+              "id": "POS001393",
+              "name": "Nguyễn Trung Tín",
+              "role": "Chuyên viên thiết kế đấu nối chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "TT",
+              "pct": 58
+            },
+            {
+              "id": "POS001145",
+              "name": "Nguyễn Sỹ Hùng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "SH",
+              "pct": 56
+            },
+            {
+              "id": "POS001378",
+              "name": "Trần Đặng Gia Huy",
+              "role": "Nhân viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "GH",
+              "pct": 56
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ke-hoach-ht",
+      "name": "Tổ Kế Hoạch Hệ Thống",
+      "short": "KH & HT",
+      "pct": 94,
+      "people": 14,
+      "over": 4,
+      "under": 2,
+      "teams": [
+        {
+          "id": "ke-hoach-ht-sub",
+          "name": "Tổ Kế Hoạch Hệ Thống",
+          "short": "KH & HT",
+          "pct": 94,
+          "people": 14,
+          "over": 4,
+          "under": 2,
+          "people_": [
+            {
+              "id": "POS000369",
+              "name": "Nguyễn Quỳnh Như",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c5",
+              "initials": "QN",
+              "pct": 126
+            },
+            {
+              "id": "POS001086",
+              "name": "Dương Xuân Hùng",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "XH",
+              "pct": 126
+            },
+            {
+              "id": "POS000228",
+              "name": "Phan Thị Mến",
+              "role": "Nhân viên Quản lý tài liệu",
+              "avatar": "avatar-c5",
+              "initials": "TM",
+              "pct": 122
+            },
+            {
+              "id": "POS001394",
+              "name": "Huỳnh Trung Hiếu",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c1",
+              "initials": "TH",
+              "pct": 112
+            },
+            {
+              "id": "POS001184",
+              "name": "Nguyễn Thành Đạt",
+              "role": "Chuyên viên Kế hoạch dự án",
+              "avatar": "avatar-c3",
+              "initials": "TĐ",
+              "pct": 97
+            },
+            {
+              "id": "POS000907",
+              "name": "Nguyễn Hồ Công Tú",
+              "role": "Tổ phó Tổ vận chuyển và lắp đặt",
+              "avatar": "avatar-c4",
+              "initials": "CT",
+              "pct": 96
+            },
+            {
+              "id": "POS001196",
+              "name": "Lê Minh Thắng",
+              "role": "Chuyên viên Kế hoạch dự án",
+              "avatar": "avatar-c5",
+              "initials": "MT",
+              "pct": 96
+            },
+            {
+              "id": "POS001202",
+              "name": "Trần Minh Thông",
+              "role": "Chuyên viên Kế hoạch dự án",
+              "avatar": "avatar-c1",
+              "initials": "MT",
+              "pct": 95
+            },
+            {
+              "id": "POS001132",
+              "name": "Phạm Thị Thúy Hằng",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c5",
+              "initials": "TH",
+              "pct": 90
+            },
+            {
+              "id": "POS000614",
+              "name": "Nguyễn Minh Toàn",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c2",
+              "initials": "MT",
+              "pct": 84
+            },
+            {
+              "id": "POS000870",
+              "name": "Phạm Thị Hồng Hạnh",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c6",
+              "initials": "HH",
+              "pct": 80
+            },
+            {
+              "id": "POS001290",
+              "name": "Vũ Thành Nam",
+              "role": "Chuyên viên dự án đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "TN",
+              "pct": 75
+            },
+            {
+              "id": "POS001007",
+              "name": "Bùi Huy Khanh",
+              "role": "Chuyên viên Kế hoạch dự án",
+              "avatar": "avatar-c3",
+              "initials": "HK",
+              "pct": 63
+            },
+            {
+              "id": "POS000874",
+              "name": "Bùi Vũ Quang Huy",
+              "role": "Chuyên viên Kế hoạch dự án",
+              "avatar": "avatar-c3",
+              "initials": "QH",
+              "pct": 57
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dau-noi-ct",
+      "name": "Tổ Đấu Nối và Chạy Thử",
+      "short": "Đấu nối & CT",
+      "pct": 91,
+      "people": 81,
+      "over": 5,
+      "under": 8,
+      "teams": [
+        {
+          "id": "dau-noi-ct-sub",
+          "name": "Tổ Đấu Nối và Chạy Thử",
+          "short": "Đấu nối & CT",
+          "pct": 91,
+          "people": 81,
+          "over": 5,
+          "under": 8,
+          "people_": [
+            {
+              "id": "POS000835",
+              "name": "Nguyễn Văn Sơn",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "VS",
+              "pct": 129
+            },
+            {
+              "id": "POS001193",
+              "name": "Tào Văn Cường",
+              "role": "Chuyên viên thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VC",
+              "pct": 123
+            },
+            {
+              "id": "POS001039",
+              "name": "Phan Minh Trung",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "MT",
+              "pct": 122
+            },
+            {
+              "id": "POS000884",
+              "name": "Nguyễn Trúc Lâm",
+              "role": "Tổ trưởng Tổ đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "TL",
+              "pct": 113
+            },
+            {
+              "id": "POS001147",
+              "name": "Võ Hoàng Chương",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "HC",
+              "pct": 112
+            },
+            {
+              "id": "POS001160",
+              "name": "Lê Thanh Đức",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "TĐ",
+              "pct": 109
+            },
+            {
+              "id": "POS000849",
+              "name": "Phan  Phú",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "PP",
+              "pct": 108
+            },
+            {
+              "id": "POS001363",
+              "name": "Lê Quang Huy",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "QH",
+              "pct": 108
+            },
+            {
+              "id": "POS000806",
+              "name": "Nguyễn Văn Miện",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "VM",
+              "pct": 107
+            },
+            {
+              "id": "POS001141",
+              "name": "Nguyễn Văn Hùng",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VH",
+              "pct": 107
+            },
+            {
+              "id": "POS001232",
+              "name": "Trần Thanh Nam",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "TN",
+              "pct": 106
+            },
+            {
+              "id": "POS000668",
+              "name": "Nguyễn Viết Dũng",
+              "role": "Tổ phó Tổ đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "VD",
+              "pct": 105
+            },
+            {
+              "id": "POS001360",
+              "name": "Phạm Quốc Tuấn",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c4",
+              "initials": "QT",
+              "pct": 105
+            },
+            {
+              "id": "POS001105",
+              "name": "Nguyễn Dương Tuấn Danh",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "TD",
+              "pct": 104
+            },
+            {
+              "id": "POS001333",
+              "name": "Hồ Phước Huy",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "PH",
+              "pct": 104
+            },
+            {
+              "id": "POS000773",
+              "name": "Phạm Minh Huy",
+              "role": "Tổ phó Tổ Đấu nối và Chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "MH",
+              "pct": 103
+            },
+            {
+              "id": "POS001338",
+              "name": "Bùi Lê Minh Tiến",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c4",
+              "initials": "MT",
+              "pct": 103
+            },
+            {
+              "id": "POS001040",
+              "name": "Lâm Văn Nam",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "VN",
+              "pct": 102
+            },
+            {
+              "id": "POS001084",
+              "name": "Trần Văn Kháng",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "VK",
+              "pct": 102
+            },
+            {
+              "id": "POS000620",
+              "name": "Nguyễn Đình Thái",
+              "role": "Chuyên viên cấp cao",
+              "avatar": "avatar-c3",
+              "initials": "ĐT",
+              "pct": 101
+            },
+            {
+              "id": "POS001047",
+              "name": "Nguyễn Hàm Ngọc",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "HN",
+              "pct": 101
+            },
+            {
+              "id": "POS001330",
+              "name": "Nguyễn Công Minh",
+              "role": "Nhân viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "CM",
+              "pct": 101
+            },
+            {
+              "id": "POS001020",
+              "name": "Nguyễn Hoàng Minh",
+              "role": "Chuyên viên thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "HM",
+              "pct": 100
+            },
+            {
+              "id": "POS001069",
+              "name": "Đào Văn Điểm",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "VĐ",
+              "pct": 100
+            },
+            {
+              "id": "POS001315",
+              "name": "Diệp Long Hồ",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "LH",
+              "pct": 100
+            },
+            {
+              "id": "POS000608",
+              "name": "Thái Doãn Đồng",
+              "role": "Tổ phó Tổ Đấu nối và Chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "DĐ",
+              "pct": 99
+            },
+            {
+              "id": "POS001031",
+              "name": "Nguyễn Thanh Bình",
+              "role": "Tổ phó Tổ Đấu nối và Chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "TB",
+              "pct": 99
+            },
+            {
+              "id": "POS001206",
+              "name": "Nguyễn Trần Bảo",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "TB",
+              "pct": 99
+            },
+            {
+              "id": "POS001424",
+              "name": "Trần Quốc Trung",
+              "role": "Chuyên viên thi công đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "QT",
+              "pct": 99
+            },
+            {
+              "id": "POS001036",
+              "name": "Phạm Đức Mạnh",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "ĐM",
+              "pct": 98
+            },
+            {
+              "id": "POS001305",
+              "name": "Nguyễn Đăng Gia Triều",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "GT",
+              "pct": 98
+            },
+            {
+              "id": "POS001319",
+              "name": "Bùi Anh Minh",
+              "role": "Nhân viên chạy thử công trình biển",
+              "avatar": "avatar-c6",
+              "initials": "AM",
+              "pct": 98
+            },
+            {
+              "id": "POS100043",
+              "name": "Nguyễn Nhật Quang",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "NQ",
+              "pct": 98
+            },
+            {
+              "id": "POS001222",
+              "name": "Đào Vũ Chiến",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "VC",
+              "pct": 97
+            },
+            {
+              "id": "POS001307",
+              "name": "Đinh Sỹ Tùng Quân",
+              "role": "Nhân viên chạy thử công trình biển",
+              "avatar": "avatar-c4",
+              "initials": "TQ",
+              "pct": 97
+            },
+            {
+              "id": "POS100038",
+              "name": "Nguyễn Công Nam",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c1",
+              "initials": "CN",
+              "pct": 97
+            },
+            {
+              "id": "POS100045",
+              "name": "Lê Chí Nghĩa",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "CN",
+              "pct": 97
+            },
+            {
+              "id": "POS001288",
+              "name": "Nguyễn Văn Luân",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "VL",
+              "pct": 96
+            },
+            {
+              "id": "POS001313",
+              "name": "Phạm Thanh Tâm",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c6",
+              "initials": "TT",
+              "pct": 96
+            },
+            {
+              "id": "POS001164",
+              "name": "Nguyễn Cửu Đức",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "CĐ",
+              "pct": 95
+            },
+            {
+              "id": "POS000942",
+              "name": "Nguyễn Minh Quang",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "MQ",
+              "pct": 94
+            },
+            {
+              "id": "POS001169",
+              "name": "Phan Lam Trường",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c5",
+              "initials": "LT",
+              "pct": 94
+            },
+            {
+              "id": "POS000892",
+              "name": "Nguyễn Trung Thành",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "TT",
+              "pct": 93
+            },
+            {
+              "id": "POS100012",
+              "name": "Bùi Minh Cường",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c5",
+              "initials": "MC",
+              "pct": 93
+            },
+            {
+              "id": "POS000897",
+              "name": "Đỗ Hoàng Dũng",
+              "role": "Tổ phó Tổ Đấu nối và Chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "HD",
+              "pct": 92
+            },
+            {
+              "id": "POS000844",
+              "name": "Nguyễn Văn Tiệp",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VT",
+              "pct": 91
+            },
+            {
+              "id": "POS001370",
+              "name": "Trương Hồng Phúc",
+              "role": "Nhân viên dự án đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "HP",
+              "pct": 91
+            },
+            {
+              "id": "POS100001",
+              "name": "Phạm Đức Khiêm",
+              "role": "Nhân viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "ĐK",
+              "pct": 90
+            },
+            {
+              "id": "POS001143",
+              "name": "Lê Sĩ Lập",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "SL",
+              "pct": 89
+            },
+            {
+              "id": "POS001093",
+              "name": "Phạm Trung Tín",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "TT",
+              "pct": 88
+            },
+            {
+              "id": "POS001103",
+              "name": "Hoàng Minh Thành",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "MT",
+              "pct": 87
+            },
+            {
+              "id": "POS000305",
+              "name": "Nguyễn Văn Tiến",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c1",
+              "initials": "VT",
+              "pct": 86
+            },
+            {
+              "id": "POS001075",
+              "name": "Thái Bình Minh",
+              "role": "Chuyên viên Dự án đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "BM",
+              "pct": 86
+            },
+            {
+              "id": "POS001337",
+              "name": "Nguyễn Hoài Sơn",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "HS",
+              "pct": 86
+            },
+            {
+              "id": "POS001080",
+              "name": "Nguyễn Văn Ánh",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "VÁ",
+              "pct": 85
+            },
+            {
+              "id": "POS001046",
+              "name": "Đặng Văn Duân",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c5",
+              "initials": "VD",
+              "pct": 84
+            },
+            {
+              "id": "POS001258",
+              "name": "Nguyễn Huy Chương",
+              "role": "Nhân viên chạy thử công trình biển",
+              "avatar": "avatar-c6",
+              "initials": "HC",
+              "pct": 84
+            },
+            {
+              "id": "POS001050",
+              "name": "Trần  Đạo",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "TĐ",
+              "pct": 83
+            },
+            {
+              "id": "POS001300",
+              "name": "Nguyễn Văn Chiến",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c5",
+              "initials": "VC",
+              "pct": 83
+            },
+            {
+              "id": "POS001022",
+              "name": "Nguyễn Văn Khuê",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "VK",
+              "pct": 82
+            },
+            {
+              "id": "POS001316",
+              "name": "Nguyễn Phạm Quang Khải",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "QK",
+              "pct": 82
+            },
+            {
+              "id": "POS100049",
+              "name": "Nguyễn  Tấn Vĩnh",
+              "role": "Chuyên viên thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "TV",
+              "pct": 82
+            },
+            {
+              "id": "POS001306",
+              "name": "Vũ Anh Tài",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "AT",
+              "pct": 80
+            },
+            {
+              "id": "POS100044",
+              "name": "Hoàng Bá Lĩnh",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "BL",
+              "pct": 80
+            },
+            {
+              "id": "POS001187",
+              "name": "Nguyễn Văn Du",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "VD",
+              "pct": 79
+            },
+            {
+              "id": "POS001200",
+              "name": "Phan Việt Dũng",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VD",
+              "pct": 78
+            },
+            {
+              "id": "POS001294",
+              "name": "Huỳnh Trọng Kim",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c3",
+              "initials": "TK",
+              "pct": 78
+            },
+            {
+              "id": "POS000926",
+              "name": "Trần Đại Ngự",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "ĐN",
+              "pct": 77
+            },
+            {
+              "id": "POS001165",
+              "name": "Thái Nguyễn Quang Bình",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c4",
+              "initials": "QB",
+              "pct": 77
+            },
+            {
+              "id": "POS000888",
+              "name": "Nguyễn Hải Văn",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c5",
+              "initials": "HV",
+              "pct": 76
+            },
+            {
+              "id": "POS001170",
+              "name": "Ngô Quang Hải Sơn",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c6",
+              "initials": "HS",
+              "pct": 76
+            },
+            {
+              "id": "POS001155",
+              "name": "Lê Văn Chức",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "VC",
+              "pct": 75
+            },
+            {
+              "id": "POS100023",
+              "name": "Nguyễn Bảo Hưng",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c2",
+              "initials": "BH",
+              "pct": 75
+            },
+            {
+              "id": "POS001223",
+              "name": "Mai Đình Huynh",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "ĐH",
+              "pct": 64
+            },
+            {
+              "id": "POS100046",
+              "name": "Hoàng Văn Dũng",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "VD",
+              "pct": 64
+            },
+            {
+              "id": "POS001314",
+              "name": "Đồng Quang Sang",
+              "role": "Chuyên viên chạy thử công trình biển",
+              "avatar": "avatar-c1",
+              "initials": "QS",
+              "pct": 63
+            },
+            {
+              "id": "POS001205",
+              "name": "Phan Văn Lâm",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c2",
+              "initials": "VL",
+              "pct": 62
+            },
+            {
+              "id": "POS001410",
+              "name": "Lê Tiến  Mạnh",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c6",
+              "initials": "TM",
+              "pct": 62
+            },
+            {
+              "id": "POS000949",
+              "name": "Trần Duy Sơn",
+              "role": "Chuyên viên thi công \nđấu nối & chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "DS",
+              "pct": 61
+            },
+            {
+              "id": "POS000904",
+              "name": "Nguyễn Hoàng Long",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "HL",
+              "pct": 59
+            },
+            {
+              "id": "POS000834",
+              "name": "Nguyễn Đình Pháp",
+              "role": "Chuyên viên Thi công đấu nối và chạy thử",
+              "avatar": "avatar-c3",
+              "initials": "ĐP",
+              "pct": 55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vclđ",
+      "name": "Tổ Vận Chuyển và Lắp Đặt",
+      "short": "VC & LĐ",
+      "pct": 97,
+      "people": 26,
+      "over": 4,
+      "under": 0,
+      "teams": [
+        {
+          "id": "vclđ-sub",
+          "name": "Tổ Vận Chuyển và Lắp Đặt",
+          "short": "VC & LĐ",
+          "pct": 97,
+          "people": 26,
+          "over": 4,
+          "under": 0,
+          "people_": [
+            {
+              "id": "POS001332",
+              "name": "Hoàng Vạn Sinh",
+              "role": "Nhân viên chạy thử công trình biển",
+              "avatar": "avatar-c1",
+              "initials": "VS",
+              "pct": 124
+            },
+            {
+              "id": "POS001245",
+              "name": "Trần Đình Ý",
+              "role": "Kỹ thuật viên thiết bị thợ lặn",
+              "avatar": "avatar-c2",
+              "initials": "ĐÝ",
+              "pct": 123
+            },
+            {
+              "id": "POS001323",
+              "name": "Nguyễn Duy Tuấn Anh",
+              "role": "Chuyên viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c1",
+              "initials": "TA",
+              "pct": 122
+            },
+            {
+              "id": "POS001286",
+              "name": "Chu Mạnh Thông",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c2",
+              "initials": "MT",
+              "pct": 113
+            },
+            {
+              "id": "POS001369",
+              "name": "Bùi Việt Trung",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c4",
+              "initials": "VT",
+              "pct": 109
+            },
+            {
+              "id": "POS000830",
+              "name": "Trịnh Ngọc Thành",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c1",
+              "initials": "NT",
+              "pct": 106
+            },
+            {
+              "id": "POS001074",
+              "name": "Thái Bình Dương",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c1",
+              "initials": "BD",
+              "pct": 103
+            },
+            {
+              "id": "POS100054",
+              "name": "Tân Thu An",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c3",
+              "initials": "TA",
+              "pct": 102
+            },
+            {
+              "id": "POS001228",
+              "name": "Võ Hoàng Long",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c3",
+              "initials": "HL",
+              "pct": 101
+            },
+            {
+              "id": "POS100056",
+              "name": "Nguyễn Phạm Quốc Duy",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c5",
+              "initials": "QD",
+              "pct": 101
+            },
+            {
+              "id": "POS100007",
+              "name": "Đặng Văn Hậu",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c6",
+              "initials": "VH",
+              "pct": 100
+            },
+            {
+              "id": "POS001244",
+              "name": "Quách Đăng Thanh Nhật",
+              "role": "Kỹ thuật viên thiết bị thợ lặn",
+              "avatar": "avatar-c1",
+              "initials": "TN",
+              "pct": 99
+            },
+            {
+              "id": "POS001317",
+              "name": "Phạm Quang Trường",
+              "role": "Nhân viên thiết kế đấu nối và chạy thử",
+              "avatar": "avatar-c4",
+              "initials": "QT",
+              "pct": 99
+            },
+            {
+              "id": "POS001321",
+              "name": "Võ Xuân Trúc",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c1",
+              "initials": "XT",
+              "pct": 95
+            },
+            {
+              "id": "POS001409",
+              "name": "Nguyễn Lê Vĩnh Tuyền",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c5",
+              "initials": "VT",
+              "pct": 95
+            },
+            {
+              "id": "POS001368",
+              "name": "Hà Lê Danh",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c3",
+              "initials": "LD",
+              "pct": 92
+            },
+            {
+              "id": "POS001161",
+              "name": "Trần Văn Nhân",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c1",
+              "initials": "VN",
+              "pct": 91
+            },
+            {
+              "id": "POS001364",
+              "name": "Đinh Duy Khoa",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c5",
+              "initials": "DK",
+              "pct": 89
+            },
+            {
+              "id": "POS000831",
+              "name": "Nguyễn Văn Mơ",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c2",
+              "initials": "VM",
+              "pct": 88
+            },
+            {
+              "id": "POS001349",
+              "name": "Phan Quốc Vương",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c3",
+              "initials": "QV",
+              "pct": 88
+            },
+            {
+              "id": "POS001431",
+              "name": "Tô  Quang Anh",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c2",
+              "initials": "QA",
+              "pct": 85
+            },
+            {
+              "id": "POS100055",
+              "name": "Nguyễn Phạm Đức Phú",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c4",
+              "initials": "ĐP",
+              "pct": 84
+            },
+            {
+              "id": "POS001243",
+              "name": "Đặng Hoàng Lân",
+              "role": "Kỹ thuật viên thiết bị thợ lặn",
+              "avatar": "avatar-c6",
+              "initials": "HL",
+              "pct": 82
+            },
+            {
+              "id": "POS000912",
+              "name": "Nguyễn Văn Tuyên",
+              "role": "Tổ phó Tổ Vận chuyển và Lắp đặt",
+              "avatar": "avatar-c5",
+              "initials": "VT",
+              "pct": 78
+            },
+            {
+              "id": "POS001237",
+              "name": "Nguyễn Hồng Hải",
+              "role": "Chuyên viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c2",
+              "initials": "HH",
+              "pct": 77
+            },
+            {
+              "id": "POS001287",
+              "name": "Nguyễn Đức Việt",
+              "role": "Nhân viên dự án vận chuyển và lắp đặt",
+              "avatar": "avatar-c3",
+              "initials": "ĐV",
+              "pct": 76
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xlhh-co-khi",
+      "name": "Tổ XLHH trực tiếp - Cơ Khí",
+      "short": "XLHH-Cơ khí",
+      "pct": 91,
+      "people": 15,
+      "over": 1,
+      "under": 0,
+      "teams": [
+        {
+          "id": "xlhh-co-khi-sub",
+          "name": "Tổ XLHH trực tiếp - Cơ Khí",
+          "short": "XLHH-Cơ khí",
+          "pct": 91,
+          "people": 15,
+          "over": 1,
+          "under": 0,
+          "people_": [
+            {
+              "id": "POS001276",
+              "name": "Dương Văn Mạnh",
+              "role": "Thợ Cơ khí",
+              "avatar": "avatar-c2",
+              "initials": "VM",
+              "pct": 129
+            },
+            {
+              "id": "POS001264",
+              "name": "Hoàng Phi Long",
+              "role": "Thợ Cơ khí",
+              "avatar": "avatar-c3",
+              "initials": "PL",
+              "pct": 105
+            },
+            {
+              "id": "POS000530",
+              "name": "Hồ Ngọc Dũng",
+              "role": "Thợ Cơ khí",
+              "avatar": "avatar-c3",
+              "initials": "ND",
+              "pct": 97
+            },
+            {
+              "id": "POS001043",
+              "name": "Nguyễn Công Thường",
+              "role": "Thợ móc cáp",
+              "avatar": "avatar-c3",
+              "initials": "CT",
+              "pct": 96
+            },
+            {
+              "id": "POS000498",
+              "name": "Phan Văn Hào",
+              "role": "Đốc công giàn giáo",
+              "avatar": "avatar-c3",
+              "initials": "VH",
+              "pct": 95
+            },
+            {
+              "id": "POS001302",
+              "name": "Đỗ Đình Chung",
+              "role": "Thợ cơ khí",
+              "avatar": "avatar-c6",
+              "initials": "ĐC",
+              "pct": 94
+            },
+            {
+              "id": "POS001291",
+              "name": "Nguyễn Ngọc Hưng",
+              "role": "Thợ cơ khí",
+              "avatar": "avatar-c6",
+              "initials": "NH",
+              "pct": 92
+            },
+            {
+              "id": "POS001272",
+              "name": "Phạm Thanh Hải",
+              "role": "Thợ cơ khí",
+              "avatar": "avatar-c4",
+              "initials": "TH",
+              "pct": 89
+            },
+            {
+              "id": "POS000388",
+              "name": "Nguyễn Văn Hùng",
+              "role": "Thợ Cơ khí",
+              "avatar": "avatar-c1",
+              "initials": "VH",
+              "pct": 88
+            },
+            {
+              "id": "POS000673",
+              "name": "Trần Văn Kiên",
+              "role": "Thợ Cơ khí",
+              "avatar": "avatar-c6",
+              "initials": "VK",
+              "pct": 87
+            },
+            {
+              "id": "POS000207",
+              "name": "Bùi Văn Thiết",
+              "role": "Đốc công Cơ khí",
+              "avatar": "avatar-c1",
+              "initials": "VT",
+              "pct": 82
+            },
+            {
+              "id": "POS000100",
+              "name": "Phạm Tuấn Hiệp",
+              "role": "Đốc công Cơ khí",
+              "avatar": "avatar-c1",
+              "initials": "TH",
+              "pct": 80
+            },
+            {
+              "id": "POS000826",
+              "name": "Nguyễn Bá Thắng",
+              "role": "Production Operator",
+              "avatar": "avatar-c2",
+              "initials": "BT",
+              "pct": 79
+            },
+            {
+              "id": "POS000493",
+              "name": "Đinh Duy Nhân",
+              "role": "Thợ Sơn",
+              "avatar": "avatar-c2",
+              "initials": "DN",
+              "pct": 78
+            },
+            {
+              "id": "POS000735",
+              "name": "Đỗ Mạnh Hùng",
+              "role": "Thợ móc cáp",
+              "avatar": "avatar-c4",
+              "initials": "MH",
+              "pct": 78
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xlhh-rap-han",
+      "name": "Tổ XLHH trực tiếp - Lắp Ráp / Hàn",
+      "short": "XLHH-Ráp/Hàn",
+      "pct": 91,
+      "people": 33,
+      "over": 3,
+      "under": 5,
+      "teams": [
+        {
+          "id": "xlhh-rap-han-sub",
+          "name": "Tổ XLHH trực tiếp - Lắp Ráp / Hàn",
+          "short": "XLHH-Ráp/Hàn",
+          "pct": 91,
+          "people": 33,
+          "over": 3,
+          "under": 5,
+          "people_": [
+            {
+              "id": "POS001269",
+              "name": "Nguyễn Quyết Thắng",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c2",
+              "initials": "QT",
+              "pct": 127
+            },
+            {
+              "id": "POS001263",
+              "name": "Võ Nguyên Hoài",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c2",
+              "initials": "NH",
+              "pct": 125
+            },
+            {
+              "id": "POS000609",
+              "name": "Bùi Xuân Khoái",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c4",
+              "initials": "XK",
+              "pct": 123
+            },
+            {
+              "id": "POS000384",
+              "name": "Vũ Thanh Dương",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c6",
+              "initials": "TD",
+              "pct": 106
+            },
+            {
+              "id": "POS000412",
+              "name": "Dương Đình Sơn",
+              "role": "Đốc công Lắp ráp",
+              "avatar": "avatar-c2",
+              "initials": "ĐS",
+              "pct": 105
+            },
+            {
+              "id": "POS000430",
+              "name": "Nguyễn Trọng Mạnh",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c4",
+              "initials": "TM",
+              "pct": 104
+            },
+            {
+              "id": "POS001266",
+              "name": "Thái Ngô Bảo",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c5",
+              "initials": "NB",
+              "pct": 104
+            },
+            {
+              "id": "POS000610",
+              "name": "Thái Công Liêm",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c5",
+              "initials": "CL",
+              "pct": 103
+            },
+            {
+              "id": "POS001268",
+              "name": "Đỗ Anh Tuấn",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c1",
+              "initials": "AT",
+              "pct": 103
+            },
+            {
+              "id": "POS000236",
+              "name": "Nguyễn Hữu Nghĩa",
+              "role": "Đốc công Hàn",
+              "avatar": "avatar-c6",
+              "initials": "HN",
+              "pct": 102
+            },
+            {
+              "id": "POS000338",
+              "name": "Hà Hải Vương",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c4",
+              "initials": "HV",
+              "pct": 102
+            },
+            {
+              "id": "POS000613",
+              "name": "Hồ Văn Quân",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c1",
+              "initials": "VQ",
+              "pct": 102
+            },
+            {
+              "id": "POS000557",
+              "name": "Trần Văn An",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c5",
+              "initials": "VA",
+              "pct": 101
+            },
+            {
+              "id": "POS000200",
+              "name": "Nguyễn Phạm Duy Tân",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c6",
+              "initials": "DT",
+              "pct": 100
+            },
+            {
+              "id": "POS000298",
+              "name": "Nguyễn Văn Tiến",
+              "role": "Đốc công Lắp ráp",
+              "avatar": "avatar-c4",
+              "initials": "VT",
+              "pct": 100
+            },
+            {
+              "id": "POS000123",
+              "name": "Trần Quốc Khổng",
+              "role": "Đốc công Lắp ráp",
+              "avatar": "avatar-c2",
+              "initials": "QK",
+              "pct": 97
+            },
+            {
+              "id": "POS000153",
+              "name": "Vũ Anh Linh",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c4",
+              "initials": "AL",
+              "pct": 96
+            },
+            {
+              "id": "POS000453",
+              "name": "Trương Tấn Hòa",
+              "role": "Đốc công Hàn",
+              "avatar": "avatar-c1",
+              "initials": "TH",
+              "pct": 92
+            },
+            {
+              "id": "POS001278",
+              "name": "Lê Thành Nguyên",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c4",
+              "initials": "TN",
+              "pct": 91
+            },
+            {
+              "id": "POS001267",
+              "name": "Đặng Ngọc Vinh",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c6",
+              "initials": "NV",
+              "pct": 86
+            },
+            {
+              "id": "POS000611",
+              "name": "Nguyễn Xuân Chiến",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c6",
+              "initials": "XC",
+              "pct": 85
+            },
+            {
+              "id": "POS000238",
+              "name": "Nguyễn Trọng Trung",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c1",
+              "initials": "TT",
+              "pct": 84
+            },
+            {
+              "id": "POS000583",
+              "name": "Trần Thanh Tâm",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c2",
+              "initials": "TT",
+              "pct": 82
+            },
+            {
+              "id": "POS000217",
+              "name": "Ngô Thành Hưng",
+              "role": "Đốc công Lắp ráp",
+              "avatar": "avatar-c3",
+              "initials": "TH",
+              "pct": 81
+            },
+            {
+              "id": "POS001411",
+              "name": "Phan Văn Hùng",
+              "role": "Đốc công Lắp ráp",
+              "avatar": "avatar-c2",
+              "initials": "VH",
+              "pct": 81
+            },
+            {
+              "id": "POS001311",
+              "name": "Đào Văn Cường",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c5",
+              "initials": "VC",
+              "pct": 79
+            },
+            {
+              "id": "POS000467",
+              "name": "Nguyễn Trọng Nghĩa",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c6",
+              "initials": "TN",
+              "pct": 77
+            },
+            {
+              "id": "POS000448",
+              "name": "Vũ Thế Tới",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c6",
+              "initials": "TT",
+              "pct": 75
+            },
+            {
+              "id": "POS000199",
+              "name": "Nguyễn Đình Cảnh",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c5",
+              "initials": "ĐC",
+              "pct": 63
+            },
+            {
+              "id": "POS001303",
+              "name": "Nguyễn Văn Ninh",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c1",
+              "initials": "VN",
+              "pct": 61
+            },
+            {
+              "id": "POS001292",
+              "name": "Hoàng Duy Trị",
+              "role": "Thợ lắp ráp",
+              "avatar": "avatar-c1",
+              "initials": "DT",
+              "pct": 59
+            },
+            {
+              "id": "POS000465",
+              "name": "Võ Văn Nam",
+              "role": "Thợ Hàn",
+              "avatar": "avatar-c4",
+              "initials": "VN",
+              "pct": 58
+            },
+            {
+              "id": "POS001275",
+              "name": "Lê Văn Toàn",
+              "role": "Thợ Lắp ráp",
+              "avatar": "avatar-c1",
+              "initials": "VT",
+              "pct": 55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xlhh-dien-tdh",
+      "name": "Tổ XLHH trực tiếp - Điện / TĐH",
+      "short": "XLHH-Điện/TĐH",
+      "pct": 92,
+      "people": 19,
+      "over": 1,
+      "under": 1,
+      "teams": [
+        {
+          "id": "xlhh-dien-tdh-sub",
+          "name": "Tổ XLHH trực tiếp - Điện / TĐH",
+          "short": "XLHH-Điện/TĐH",
+          "pct": 92,
+          "people": 19,
+          "over": 1,
+          "under": 1,
+          "people_": [
+            {
+              "id": "POS000301",
+              "name": "Nguyễn Mạnh Khang",
+              "role": "Đốc công Điện-Tự động hóa",
+              "avatar": "avatar-c5",
+              "initials": "MK",
+              "pct": 124
+            },
+            {
+              "id": "POS001277",
+              "name": "Lê Thanh Liêm",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c3",
+              "initials": "TL",
+              "pct": 109
+            },
+            {
+              "id": "POS001271",
+              "name": "Kiều Ngọc Thanh",
+              "role": "Thợ điện",
+              "avatar": "avatar-c3",
+              "initials": "NT",
+              "pct": 107
+            },
+            {
+              "id": "POS001273",
+              "name": "Ngô Anh Dũng",
+              "role": "Thợ điện",
+              "avatar": "avatar-c5",
+              "initials": "AD",
+              "pct": 106
+            },
+            {
+              "id": "POS000304",
+              "name": "Đinh Xuân Hùng",
+              "role": "Đốc công Điện-Tự động hóa",
+              "avatar": "avatar-c6",
+              "initials": "XH",
+              "pct": 104
+            },
+            {
+              "id": "POS001324",
+              "name": "Trần Văn Toàn",
+              "role": "Thợ điện",
+              "avatar": "avatar-c2",
+              "initials": "VT",
+              "pct": 102
+            },
+            {
+              "id": "POS000491",
+              "name": "Bùi Ngọc Thành",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c1",
+              "initials": "NT",
+              "pct": 96
+            },
+            {
+              "id": "POS001299",
+              "name": "Nguyễn Thế Viết",
+              "role": "Thợ điện",
+              "avatar": "avatar-c4",
+              "initials": "TV",
+              "pct": 95
+            },
+            {
+              "id": "POS000457",
+              "name": "Đồng Văn Lượng",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c3",
+              "initials": "VL",
+              "pct": 91
+            },
+            {
+              "id": "POS000815",
+              "name": "Nguyễn Bảo Nguyên",
+              "role": "Thợ điện",
+              "avatar": "avatar-c6",
+              "initials": "BN",
+              "pct": 89
+            },
+            {
+              "id": "POS001274",
+              "name": "Đặng Văn Thức",
+              "role": "Thợ điện",
+              "avatar": "avatar-c6",
+              "initials": "VT",
+              "pct": 88
+            },
+            {
+              "id": "POS001265",
+              "name": "Đỗ Cao Nam",
+              "role": "Thợ điện",
+              "avatar": "avatar-c4",
+              "initials": "CN",
+              "pct": 87
+            },
+            {
+              "id": "POS001325",
+              "name": "Nguyễn Đình Trí",
+              "role": "Thợ điện",
+              "avatar": "avatar-c3",
+              "initials": "ĐT",
+              "pct": 84
+            },
+            {
+              "id": "POS000296",
+              "name": "Lê Văn Thắng",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c3",
+              "initials": "VT",
+              "pct": 83
+            },
+            {
+              "id": "POS000562",
+              "name": "Hồ Văn Hòa",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c6",
+              "initials": "VH",
+              "pct": 83
+            },
+            {
+              "id": "POS001312",
+              "name": "Nguyễn Văn Minh",
+              "role": "Thợ điện",
+              "avatar": "avatar-c5",
+              "initials": "VM",
+              "pct": 81
+            },
+            {
+              "id": "POS000151",
+              "name": "Bùi Trọng Bảy",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c3",
+              "initials": "TB",
+              "pct": 79
+            },
+            {
+              "id": "POS001301",
+              "name": "Lê Khắc Dương",
+              "role": "Thợ điện",
+              "avatar": "avatar-c5",
+              "initials": "KD",
+              "pct": 77
+            },
+            {
+              "id": "POS001284",
+              "name": "Đặng Văn Phú",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c1",
+              "initials": "VP",
+              "pct": 57
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sa-lan",
+      "name": "Sà Lan",
+      "short": "Sà lan",
+      "pct": 100,
+      "people": 25,
+      "over": 5,
+      "under": 1,
+      "teams": [
+        {
+          "id": "sa-lan-sub",
+          "name": "Sà Lan",
+          "short": "Sà lan",
+          "pct": 100,
+          "people": 25,
+          "over": 5,
+          "under": 1,
+          "people_": [
+            {
+              "id": "POS000432",
+              "name": "Nguyễn Văn Tốt",
+              "role": "Máy trưởng",
+              "avatar": "avatar-c5",
+              "initials": "VT",
+              "pct": 128
+            },
+            {
+              "id": "POS000803",
+              "name": "Bùi Đức Tuân",
+              "role": "Thuyền trưởng",
+              "avatar": "avatar-c4",
+              "initials": "ĐT",
+              "pct": 127
+            },
+            {
+              "id": "POS001342",
+              "name": "Trần Minh Hải",
+              "role": "Thợ máy",
+              "avatar": "avatar-c1",
+              "initials": "MH",
+              "pct": 126
+            },
+            {
+              "id": "POS000623",
+              "name": "Nguyễn Quang Đức",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c4",
+              "initials": "QĐ",
+              "pct": 125
+            },
+            {
+              "id": "POS000446",
+              "name": "Nguyễn Văn Chanh",
+              "role": "Sỹ quan boong",
+              "avatar": "avatar-c5",
+              "initials": "VC",
+              "pct": 112
+            },
+            {
+              "id": "POS000454",
+              "name": "Phạm Anh Tuấn",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c2",
+              "initials": "AT",
+              "pct": 109
+            },
+            {
+              "id": "POS000433",
+              "name": "Ngô Minh Hồng",
+              "role": "Thủy thủ trưởng",
+              "avatar": "avatar-c6",
+              "initials": "MH",
+              "pct": 108
+            },
+            {
+              "id": "POS000436",
+              "name": "Lê Công Hoàng",
+              "role": "Thợ Điện",
+              "avatar": "avatar-c2",
+              "initials": "CH",
+              "pct": 107
+            },
+            {
+              "id": "POS001088",
+              "name": "Nguyễn Văn Thể",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c4",
+              "initials": "VT",
+              "pct": 106
+            },
+            {
+              "id": "POS000331",
+              "name": "Lê Văn Thập",
+              "role": "Thợ máy",
+              "avatar": "avatar-c2",
+              "initials": "VT",
+              "pct": 103
+            },
+            {
+              "id": "POS000566",
+              "name": "Phạm Văn Giang",
+              "role": "Máy trưởng",
+              "avatar": "avatar-c1",
+              "initials": "VG",
+              "pct": 100
+            },
+            {
+              "id": "POS001421",
+              "name": "Đinh Thế Cường",
+              "role": "Thợ điện",
+              "avatar": "avatar-c3",
+              "initials": "TC",
+              "pct": 100
+            },
+            {
+              "id": "POS000506",
+              "name": "Vũ Ngọc Huấn",
+              "role": "Thuyền trưởng",
+              "avatar": "avatar-c5",
+              "initials": "NH",
+              "pct": 99
+            },
+            {
+              "id": "POS000218",
+              "name": "Lê Doãn Tuấn",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c4",
+              "initials": "DT",
+              "pct": 98
+            },
+            {
+              "id": "POS000522",
+              "name": "Phạm Văn Huy",
+              "role": "Quản lý vật tư",
+              "avatar": "avatar-c1",
+              "initials": "VH",
+              "pct": 98
+            },
+            {
+              "id": "POS000481",
+              "name": "Ngô Tạo Hiển",
+              "role": "Đại phó",
+              "avatar": "avatar-c5",
+              "initials": "TH",
+              "pct": 97
+            },
+            {
+              "id": "POS000466",
+              "name": "Hoàng Văn Tuyên",
+              "role": "Quản lý vật tư",
+              "avatar": "avatar-c5",
+              "initials": "VT",
+              "pct": 95
+            },
+            {
+              "id": "POS000470",
+              "name": "Trịnh Minh Vũ",
+              "role": "Điện trưởng",
+              "avatar": "avatar-c1",
+              "initials": "MV",
+              "pct": 94
+            },
+            {
+              "id": "POS000434",
+              "name": "Hoàng Văn Châm",
+              "role": "Lái cẩu",
+              "avatar": "avatar-c1",
+              "initials": "VC",
+              "pct": 90
+            },
+            {
+              "id": "POS000444",
+              "name": "Nguyễn Mạnh Cường",
+              "role": "Sỹ quan máy",
+              "avatar": "avatar-c3",
+              "initials": "MC",
+              "pct": 89
+            },
+            {
+              "id": "POS000416",
+              "name": "Vũ Công Kiên",
+              "role": "Lái cẩu",
+              "avatar": "avatar-c3",
+              "initials": "CK",
+              "pct": 87
+            },
+            {
+              "id": "POS001420",
+              "name": "Hà Minh Hải",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c2",
+              "initials": "MH",
+              "pct": 83
+            },
+            {
+              "id": "POS000509",
+              "name": "Lê Doãn Nghị",
+              "role": "Thủy thủ",
+              "avatar": "avatar-c6",
+              "initials": "DN",
+              "pct": 81
+            },
+            {
+              "id": "POS000482",
+              "name": "Ngô Duy Khánh",
+              "role": "Thủy thủ trưởng",
+              "avatar": "avatar-c6",
+              "initials": "DK",
+              "pct": 79
+            },
+            {
+              "id": "POS000445",
+              "name": "Hoàng Trung Tuyến",
+              "role": "Sỹ quan boong",
+              "avatar": "avatar-c4",
+              "initials": "TT",
+              "pct": 56
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pt-hang-hai",
+      "name": "Tổ Phương Tiện Hàng Hải",
+      "short": "PT Hàng hải",
+      "pct": 84,
+      "people": 4,
+      "over": 0,
+      "under": 1,
+      "teams": [
+        {
+          "id": "pt-hang-hai-sub",
+          "name": "Tổ Phương Tiện Hàng Hải",
+          "short": "PT Hàng hải",
+          "pct": 84,
+          "people": 4,
+          "over": 0,
+          "under": 1,
+          "people_": [
+            {
+              "id": "POS100002",
+              "name": "Nguyễn Tiến Dũng",
+              "role": "Nhân viên hàng hải",
+              "avatar": "avatar-c4",
+              "initials": "TD",
+              "pct": 107
+            },
+            {
+              "id": "POS000332",
+              "name": "Nguyễn Thị Hà",
+              "role": "Chuyên viên Hàng hải",
+              "avatar": "avatar-c3",
+              "initials": "TH",
+              "pct": 85
+            },
+            {
+              "id": "POS001340",
+              "name": "Phạm Nguyễn Công Minh",
+              "role": "Nhân viên hàng hải",
+              "avatar": "avatar-c5",
+              "initials": "CM",
+              "pct": 85
+            },
+            {
+              "id": "POS000480",
+              "name": "Trần Khắc Huy",
+              "role": "Tổ phó Tổ Vận chuyển và Lắp đặt",
+              "avatar": "avatar-c4",
+              "initials": "KH",
+              "pct": 60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hau-can",
+      "name": "Tổ Hậu Cần",
+      "short": "Hậu cần",
+      "pct": 87,
+      "people": 7,
+      "over": 1,
+      "under": 2,
+      "teams": [
+        {
+          "id": "hau-can-sub",
+          "name": "Tổ Hậu Cần",
+          "short": "Hậu cần",
+          "pct": 87,
+          "people": 7,
+          "over": 1,
+          "under": 2,
+          "people_": [
+            {
+              "id": "POS001070",
+              "name": "Phạm Minh Toàn",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c3",
+              "initials": "MT",
+              "pct": 124
+            },
+            {
+              "id": "POS001251",
+              "name": "Phạm Châu Ngọc",
+              "role": "Chuyên viên hậu cần",
+              "avatar": "avatar-c5",
+              "initials": "CN",
+              "pct": 102
+            },
+            {
+              "id": "POS000216",
+              "name": "Tôn Lương Hòa",
+              "role": "Tổ trưởng Tổ Hậu cần",
+              "avatar": "avatar-c2",
+              "initials": "LH",
+              "pct": 99
+            },
+            {
+              "id": "POS000527",
+              "name": "Trầm Quốc Hưng",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c2",
+              "initials": "QH",
+              "pct": 80
+            },
+            {
+              "id": "POS000986",
+              "name": "Vũ Thị Hường",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c5",
+              "initials": "TH",
+              "pct": 80
+            },
+            {
+              "id": "POS000553",
+              "name": "Phạm Ngọc Minh",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c4",
+              "initials": "NM",
+              "pct": 64
+            },
+            {
+              "id": "POS001162",
+              "name": "Nguyễn Phương Linh",
+              "role": "Chuyên viên Hậu cần",
+              "avatar": "avatar-c2",
+              "initials": "PL",
+              "pct": 58
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+  // ─── Vertical column chart builder ───────────────────────────────────────
+  // items: [{ id, name, pct, people, over, under, clickKind }]
+  const MAX_PCT = 150; // chart top
+  function loadStatus(pct) {
+    if (pct > 110) return 'over';
+    if (pct < 70) return 'under';
+    return 'ok';
+  }
+  function pctToHeight(pct) {
+    // Map pct (0..MAX_PCT) to bar height as % of plot area (0..100)
+    return Math.max(2, Math.min(100, (pct / MAX_PCT) * 100));
+  }
+  function yPosFor(pct) {
+    // For threshold lines: returns top:Xpx where 0pct = bottom, MAX_PCT = top
+    return ((MAX_PCT - pct) / MAX_PCT) * 100;
+  }
+
+  function renderHChart(items) {
+    function pctToWidth(pct) {
+      return Math.max(2, Math.min(100, (pct / MAX_PCT) * 100));
+    }
+
+    const rowsHtml = items.map((it, idx) => {
+      const st = loadStatus(it.pct);
+      const w = pctToWidth(it.pct);
+      return `
+        <div class="hchart-row" data-id="${it.id}" style="display: grid; grid-template-columns: 240px minmax(0, 1fr) 70px; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--border-default); cursor: pointer; transition: background var(--dur-fast); position: relative; z-index: 1;" onclick="const matched = window.PTSC_DB.personnel.find(x => x.id === '${it.id}' || x.name === '${it.id}'); if (matched) { localStorage.setItem('PTSC_VIEWED_USER', JSON.stringify(matched)); window.location.href = 'workload-canhan.html'; }">
+          
+          <!-- Column 1: STT & Personnel Info -->
+          <div class="row gap-3" style="align-items: center; min-width: 0;">
+            <span style="font-size: 11px; font-weight: bold; color: var(--fg-muted); width: 22px; text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0;">${idx + 1}</span>
+            <div style="min-width: 0;">
+              <div class="name" style="font-weight: 600; color: var(--fg-strong); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it.name}</div>
+              <div class="role" style="font-size: 11px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it.role || 'Chuyên viên'} · <span style="font-weight: 500;">${it.sub || ''}</span></div>
+            </div>
+          </div>
+
+          <!-- Column 2: Bar with dynamic gradient and horizontal grid background -->
+          <div style="position: relative; height: 24px; display: flex; align-items: center;">
+            <div class="hchart-bar is-${st}" style="width: ${w}%; height: 12px; border-radius: 6px; transition: width 800ms var(--ease-out); position: relative; z-index: 2;">
+              <span class="hchart-bar-tooltip">${it.pct}% · ${it.tasks} nhiệm vụ</span>
+            </div>
+          </div>
+
+          <!-- Column 3: Load Percentage -->
+          <div style="text-align: right; white-space: nowrap;">
+            <span style="font-family: var(--font-display); font-weight: bold; font-size: 14.5px; color: ${st === 'over' ? '#EF4444' : st === 'under' ? '#06B6D4' : '#2563EB'}; font-variant-numeric: tabular-nums;">${it.pct}%</span>
+          </div>
+
+        </div>
+      `;
+    }).join('');
+
+    // Grid lines for background
+    const ticks = [0, 50, 100, 110, 150];
+    const gridLinesHtml = ticks.map(v => {
+      const left = (v / MAX_PCT) * 100;
+      const isThreshold = v === 100 || v === 110;
+      const color = v === 110 ? 'rgba(239, 68, 68, 0.35)' : v === 100 ? 'rgba(37, 99, 235, 0.25)' : 'var(--border-default)';
+      const dash = isThreshold ? '2px dashed' : '1px solid';
+      return `
+        <div style="position: absolute; left: ${left}%; top: 0; bottom: 0; border-left: ${dash} ${color}; pointer-events: none; z-index: 0;"></div>
+      `;
+    }).join('');
+
+    const axisHeaderHtml = `
+      <div style="display: grid; grid-template-columns: 240px minmax(0, 1fr) 70px; gap: 16px; padding: 10px 16px; background: var(--bg-sunken); border-bottom: 1px solid var(--border-strong); border-radius: 6px 6px 0 0; font-size: 11px; text-transform: uppercase; font-weight: bold; color: var(--fg-muted); letter-spacing: var(--tracking-caps); position: sticky; top: 0; z-index: 10; align-items: center;">
+        <div>Nhân sự</div>
+        <div style="position: relative; height: 18px; width: 100%;">
+          ${ticks.map(v => {
+            const left = (v / MAX_PCT) * 100;
+            const label = `${v}%`;
+            return `<span style="position: absolute; left: ${left}%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: ${v === 100 || v === 110 ? 'bold' : 'normal'}; color: ${v === 110 ? '#EF4444' : v === 100 ? '#2563EB' : 'var(--fg-muted)'};">${label}</span>`;
+          }).join('')}
+        </div>
+        <div style="text-align: right;">Sức tải</div>
+      </div>
+    `;
+
+    return `
+      <div class="hchart-container" style="border: 1px solid var(--border-default); border-radius: 6px; background: var(--bg-surface); position: relative; max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; width: 100%; margin: var(--space-4) 0 var(--space-6) 0;">
+        ${axisHeaderHtml}
+        <div style="position: relative; flex: 1;">
+          <!-- Grid background lines -->
+          <div style="position: absolute; inset: 0; padding-left: 256px; padding-right: 86px; pointer-events: none;">
+            <div style="position: relative; width: 100%; height: 100%;">
+              ${gridLinesHtml}
+            </div>
+          </div>
+          <!-- Rows -->
+          <div style="position: relative; z-index: 1;">
+            ${rowsHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRadarChart(items) {
+    const radius = 110;
+    const cx = 250;
+    const cy = 180;
+    const steps = [50, 100, 150];
+
+    // Background concentric polygon circles
+    const bgGridsHtml = steps.map(step => {
+      const r = (step / 150) * radius;
+      const pointsStr = items.map((it, idx) => {
+        const theta = (idx * 2 * Math.PI / items.length) - Math.PI / 2;
+        const x = cx + r * Math.cos(theta);
+        const y = cy + r * Math.sin(theta);
+        return `${x},${y}`;
+      }).join(' ');
+      
+      const isThreshold = step === 100;
+      const strokeColor = isThreshold ? '#2563EB' : 'var(--border-default)';
+      const strokeDash = isThreshold ? '3 3' : 'none';
+      const strokeWidth = isThreshold ? 1.5 : 0.8;
+      
+      return `
+        <polygon points="${pointsStr}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="${strokeDash}"/>
+        <text x="${cx}" y="${cy - r - 4}" fill="${strokeColor}" style="font-size: 9px; font-weight: bold; text-anchor: middle;">${step}%</text>
+      `;
+    }).join('');
+
+    // Axis lines radiating from center
+    const axesHtml = items.map((it, idx) => {
+      const theta = (idx * 2 * Math.PI / items.length) - Math.PI / 2;
+      const x = cx + radius * Math.cos(theta);
+      const y = cy + radius * Math.sin(theta);
+      
+      // Label placements
+      const lx = cx + (radius + 18) * Math.cos(theta);
+      const ly = cy + (radius + 14) * Math.sin(theta);
+      
+      // Fine-tune text-anchor based on angle
+      let textAnchor = 'middle';
+      if (Math.cos(theta) > 0.15) textAnchor = 'start';
+      else if (Math.cos(theta) < -0.15) textAnchor = 'end';
+
+      return `
+        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--border-default)" stroke-width="1"/>
+        <text x="${lx}" y="${ly}" fill="var(--fg-strong)" style="font-size: 10px; font-weight: 600; text-anchor: ${textAnchor}; cursor: pointer;" onclick="navTo('department', data.departments.find(d => d.id === '${it.id}'))">${it.name.replace('Tổ ', '')}</text>
+      `;
+    }).join('');
+
+    // Active workload polygon
+    const activePoints = items.map((it, idx) => {
+      const theta = (idx * 2 * Math.PI / items.length) - Math.PI / 2;
+      const r = (it.pct / 150) * radius;
+      const x = cx + r * Math.cos(theta);
+      const y = cy + r * Math.sin(theta);
+      return { x, y, name: it.name, pct: it.pct, over: it.over, under: it.under, id: it.id };
+    });
+
+    const activePolygonPointsStr = activePoints.map(p => `${p.x},${p.y}`).join(' ');
+
+    // Markers on vertices
+    const markersHtml = activePoints.map(p => {
+      const st = loadStatus(p.pct);
+      const color = st === 'over' ? '#EF4444' : st === 'under' ? '#06B6D4' : '#2563EB';
+      return `
+        <circle cx="${p.x}" cy="${p.y}" r="4.5" class="radar-point" fill="${color}" stroke="#fff" stroke-width="1.5" style="cursor: pointer;" onclick="navTo('department', data.departments.find(d => d.id === '${p.id}'))">
+          <title>${p.name} · Tải: ${p.pct}% (Quá tải: ${p.over} ng, Ít việc: ${p.under} ng)</title>
+        </circle>
+      `;
+    }).join('');
+
+    return `
+      <div style="display: flex; justify-content: center; align-items: center; padding: 12px 0;">
+        <svg viewBox="0 0 500 360" style="width: 100%; max-width: 500px; overflow: visible; display: block;">
+          <defs>
+            <radialGradient id="radar-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2563EB" stop-opacity="0.05"/>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0.22"/>
+            </radialGradient>
+          </defs>
+          <!-- Grids -->
+          ${bgGridsHtml}
+          <!-- Axis lines and labels -->
+          ${axesHtml}
+          <!-- Workload area -->
+          <polygon points="${activePolygonPointsStr}" fill="url(#radar-grad)" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Threshold line markers (points) -->
+          ${markersHtml}
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderRiskChart(items) {
+    const w = 500;
+    const h = 360;
+    const padLeft = 50;
+    const padRight = 30;
+    const padTop = 30;
+    const padBottom = 40;
+    
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    // Scale helpers
+    function getX(people) {
+      return padLeft + (people / 50) * plotW;
+    }
+    function getY(pct) {
+      const val = Math.max(50, Math.min(150, pct));
+      return padTop + plotH - ((val - 50) / 100) * plotH;
+    }
+
+    // Grid lines and ticks
+    const xTicks = [0, 10, 20, 30, 40, 50];
+    const yTicks = [50, 70, 100, 110, 150];
+
+    const xGridHtml = xTicks.map(v => {
+      const x = getX(v);
+      return `
+        <line x1="${x}" y1="${padTop}" x2="${x}" y2="${padTop + plotH}" stroke="var(--border-default)" stroke-width="0.5"/>
+        <text x="${x}" y="${padTop + plotH + 16}" fill="var(--fg-muted)" style="font-size: 10px; text-anchor: middle;">${v} ng</text>
+      `;
+    }).join('');
+
+    const yGridHtml = yTicks.map(v => {
+      const y = getY(v);
+      const isThreshold = v === 100 || v === 110;
+      const strokeColor = v === 110 ? '#EF4444' : v === 100 ? '#2563EB' : 'var(--border-default)';
+      const strokeDash = isThreshold ? '3 3' : 'none';
+      const strokeWidth = isThreshold ? 1.5 : 0.5;
+
+      return `
+        <line x1="${padLeft}" y1="${y}" x2="${padLeft + plotW}" y2="${y}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-dasharray="${strokeDash}"/>
+        <text x="${padLeft - 8}" y="${y + 3}" fill="${strokeColor}" style="font-size: 10px; text-anchor: end; font-weight: ${isThreshold ? 'bold' : 'normal'};">${v}%</text>
+      `;
+    }).join('');
+
+    // Bubble rendering
+    const bubblesHtml = items.map(d => {
+      const cx = getX(d.people);
+      const cy = getY(d.pct);
+      const r = 8 + (d.over || 0) * 3.5;
+      
+      const st = loadStatus(d.pct);
+      const bubbleColor = d.pct > 110 ? 'url(#risk-red)' : d.over > 0 ? 'url(#risk-orange)' : 'url(#risk-blue)';
+      const strokeColor = d.pct > 110 ? '#DC2626' : d.over > 0 ? '#D97706' : '#1D4ED8';
+
+      // Place department name next to bubble
+      const tx = cx;
+      const ty = cy - r - 4;
+
+      return `
+        <g class="risk-bubble-group" style="cursor: pointer;" onclick="navTo('department', data.departments.find(x => x.id === '${d.id}'))">
+          <circle cx="${cx}" cy="${cy}" r="${r}" class="risk-bubble" fill="${bubbleColor}" stroke="${strokeColor}" stroke-width="1.5" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.12))">
+            <title>${d.name} · Nhân sự: ${d.people} ng · Tải TB: ${d.pct}% · Quá tải: ${d.over} ng</title>
+          </circle>
+          <text x="${tx}" y="${ty}" fill="var(--fg-strong)" style="font-size: 9px; font-weight: bold; text-anchor: middle; pointer-events: none;">${d.name.replace('Tổ ', '')}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <div style="padding: 12px 0;">
+        <svg viewBox="0 0 ${w} ${h}" style="width: 100%; display: block; overflow: visible;">
+          <defs>
+            <linearGradient id="risk-blue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.85"/>
+            </linearGradient>
+            <linearGradient id="risk-orange" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#D97706" stop-opacity="0.85"/>
+            </linearGradient>
+            <linearGradient id="risk-red" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F87171" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#DC2626" stop-opacity="0.85"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid backgrounds -->
+          ${xGridHtml}
+          ${yGridHtml}
+          
+          <!-- Outer border -->
+          <rect x="${padLeft}" y="${padTop}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--border-strong)" stroke-width="1"/>
+          
+          <!-- Bubbles -->
+          ${bubblesHtml}
+
+          <!-- Axis Labels -->
+          <text x="${padLeft + plotW / 2}" y="${h - 6}" fill="var(--fg-muted)" style="font-size: 11px; font-weight: bold; text-anchor: middle;">Quy mô nhân sự (người)</text>
+          <text x="12" y="18" fill="var(--fg-muted)" style="font-size: 11px; font-weight: bold; text-anchor: start;">Tải lượng TB (%)</text>
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderVChart(items, opts = {}) {
+    const mode = opts.mode || 'dept'; // dept | team | person
+    const isPerson = mode === 'person';
+    if (isPerson) {
+      return renderHChart(items);
+    }
+
+    const yTicks = [0, 50, 100, 110, 150];
+    const ticksHtml = yTicks.map(v =>
+      `<span class="ytick" style="top:${yPosFor(v)}%">${v}%</span>`
+    ).join('');
+
+    const colsHtml = items.map(it => {
+      const st = loadStatus(it.pct);
+      const h = pctToHeight(it.pct);
+      const badges = `
+        ${it.over ? `<span class="vcol-tinybadge over" title="${it.over} người quá tải">${it.over}</span>` : ''}
+        ${it.under ? `<span class="vcol-tinybadge under" title="${it.under} người ít việc">${it.under}</span>` : ''}`;
+      const insideBar = isPerson
+        ? `${it.tasks} tasks`
+        : `${it.people} người`;
+      const labelHtml = isPerson
+        ? '' // labels rendered in separate strip below
+        : `<div class="vcol-label">${it.name}</div>${it.sub ? `<div class="vcol-sub">${it.sub}</div>` : ''}`;
+      return `
+        <button class="vcol" data-id="${it.id}" type="button">
+          ${(it.over || it.under) ? `<div class="vcol-badges">${badges}</div>` : ''}
+          <span class="vcol-pct">${it.pct}%</span>
+          <div class="vcol-bar is-${st}" style="height:${h}%">
+            <span class="vcol-people">${insideBar}</span>
+          </div>
+          ${labelHtml}
+        </button>`;
+    }).join('');
+
+    // For person mode, render labels in a synced strip below
+    const labelStripHtml = isPerson ? `
+      <div class="vchart-labels" id="vchart-labels">
+        ${items.map(it => `
+          <div class="vchart-label-cell">
+            <span class="lbl-name">${it.name}</span>
+            ${it.sub ? `<span class="lbl-sub">${it.sub}</span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="vchart ${isPerson ? 'is-person' : ''}">
+        <div class="vchart-y">${ticksHtml}</div>
+        <div class="vchart-plot">
+          <div class="vchart-grid" style="position: absolute; inset: 0">
+            ${yTicks.map(v => `<div class="gridline" style="top:${yPosFor(v)}%"></div>`).join('')}
+            <div class="threshold capacity" style="top:${yPosFor(100)}%">
+              <span class="label">Năng lực · 100%</span>
+            </div>
+            <div class="threshold" style="top:${yPosFor(110)}%">
+              <span class="label">Ngưỡng quá tải · 110%</span>
+            </div>
+          </div>
+          <div class="vchart-cols" id="vchart-cols">${colsHtml}</div>
+        </div>
+        ${labelStripHtml ? `<div class="vchart-y-spacer"></div>${labelStripHtml}` : ''}
+      </div>
+    `;
+  }
+
+  function applyFilter(items) {
+    if (filter === 'all') return items;
+    if (filter === 'over') return items.filter(i => i.pct > 110);
+    if (filter === 'under') return items.filter(i => i.pct < 70);
+    return items;
+  }
+
+  function getInitials(name) {
+    if (!name) return '??';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  }
+
+  function renderPersonnelList(items) {
+    return `
+      <div class="col" style="gap: var(--space-3); width: 100%;">
+        <div class="row justify-between" style="align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div class="t-body-sm strong" style="font-size: 14px; color: var(--fg-strong);">Danh sách nhân sự (${items.length} người)</div>
+          <div style="position: relative;">
+            <input type="text" id="person-search" placeholder="Tìm tên hoặc chức danh..." 
+                   style="padding: 8px 12px 8px 32px; border: 1px solid var(--border-default); border-radius: 6px; font-size: 13px; width: 240px; background: var(--bg-surface); color: var(--fg-default);" />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg-muted)" stroke-width="2.5" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+        </div>
+        
+        <div style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border-default); border-radius: 6px; background: var(--bg-surface);">
+          <!-- Table Header -->
+          <div style="display: grid; grid-template-columns: 40px 1.5fr 1fr 120px 80px 40px; align-items: center; gap: var(--space-3); padding: 10px 16px; border-bottom: 1px solid var(--border-default); background: var(--bg-sunken); font-size: 11px; text-transform: uppercase; font-weight: bold; color: var(--fg-muted); letter-spacing: var(--tracking-caps);">
+            <div style="text-align: center;">STT</div>
+            <div>Nhân sự</div>
+            <div>Tổ chuyên môn</div>
+            <div>Tải lượng</div>
+            <div style="text-align: right;">Công việc</div>
+            <div></div>
+          </div>
+          
+          <div id="personnel-list-container">
+            ${items.map((it, idx) => {
+              const st = loadStatus(it.pct);
+              const color = st === 'over' ? '#EF4444' : st === 'under' ? '#06B6D4' : '#2563EB';
+              return `
+                <div class="person-list-row" data-id="${it.id}">
+                  <!-- Serial Number (STT) -->
+                  <div style="text-align: center; font-size: 12px; font-weight: bold; color: var(--fg-muted); font-variant-numeric: tabular-nums;">
+                    ${idx + 1}
+                  </div>
+                  
+                  <div>
+                    <div class="name" style="font-weight: 600; color: var(--fg-strong); font-size: 13.5px;">${it.name}</div>
+                    <div class="person-meta" style="font-size: 11px; color: var(--fg-muted);">${it.role || 'Chuyên viên'}</div>
+                  </div>
+                  
+                  <div class="t-body-sm text-secondary" style="font-size: 13px;">${it.sub}</div>
+                  
+                  <div>
+                    <div class="row gap-2" style="align-items: center; justify-content: space-between;">
+                      <span style="font-size: 13px; font-weight: bold; color: ${color};">${it.pct}%</span>
+                    </div>
+                    <div style="height: 6px; background: var(--n-150); border-radius: 3px; overflow: hidden; width: 100%; margin-top: 4px;">
+                      <div style="width: ${Math.min(100, it.pct)}%; background: ${color}; height: 100%;"></div>
+                    </div>
+                  </div>
+                  
+                  <div style="text-align: right; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--fg-default);">${it.tasks} nhiệm vụ</div>
+                  
+                  <div class="arrow" style="text-align: right; color: var(--fg-subtle);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCompany() {
+    const items = applyFilter(data.departments).map(d => ({
+      id: d.id, name: d.name, pct: d.pct, people: d.people, over: d.over, under: d.under, sub: ''
+    }));
+    return `
+      <div class="dashboard-grid" style="min-height: 420px;">
+        <!-- MAIN CHART: bar chart / radar / risk -->
+        <div class="card" style="padding: var(--space-5)">
+          <div class="card-header" style="margin-bottom: var(--space-2); gap: 12px; flex-wrap: wrap;">
+            <div>
+              <div class="card-title">% Tải theo tổ chuyên môn</div>
+              <div class="card-sub">Bấm chọn cột hoặc bong bóng để xem chi tiết danh sách nhân sự</div>
+            </div>
+            <div class="row gap-3" style="align-items: center; flex-wrap: wrap;">
+              <div class="view-mode" role="group" aria-label="Biểu đồ công ty">
+                <button data-cv="bar" class="${companyChartView === 'bar' ? 'is-active' : ''}">Cột</button>
+                <button data-cv="radar" class="${companyChartView === 'radar' ? 'is-active' : ''}">Mạng nhện</button>
+                <button data-cv="risk" class="${companyChartView === 'risk' ? 'is-active' : ''}">Rủi ro</button>
+              </div>
+              <div class="legend-row">
+                <span><span class="legend-swatch swatch-ok"></span>Ổn định</span>
+                <span><span class="legend-swatch swatch-warn"></span>Dưới tải</span>
+                <span><span class="legend-swatch swatch-over"></span>Quá tải</span>
+              </div>
+            </div>
+          </div>
+          ${companyChartView === 'bar' 
+            ? renderVChart(items) 
+            : companyChartView === 'radar' 
+              ? renderRadarChart(items) 
+              : renderRiskChart(items)}
+          <div class="muted t-body-sm" style="text-align:center; margin-top: var(--space-3)">
+            ${companyChartView === 'bar' 
+              ? `Hiển thị ${items.length} / ${data.departments.length} tổ chuyên môn · click cột để xem` 
+              : companyChartView === 'radar' 
+                ? `Biểu đồ mạng nhện đa chiều · Click mốc để xem chi tiết tổ` 
+                : `Bản đồ phân tán rủi ro · Bubble lớn đại diện cho nhiều người vượt tải · Click mốc để xem`}
+          </div>
+        </div>
+
+        <!-- NEW DONUT CHART CARD: Capacity breakdown -->
+        <div class="card" style="padding: var(--space-5); display: flex; flex-direction: column; justify-content: space-between;">
+          <div class="card-header" style="margin-bottom: 0">
+            <div>
+              <div class="card-title">Phân bổ năng lực phòng ban</div>
+              <div class="card-sub">Phân nhóm 264 nhân sự theo mức tải</div>
+            </div>
+          </div>
+          
+          <div style="display: flex; align-items: center; justify-content: center; gap: var(--space-4); margin: var(--space-4) 0;">
+            <!-- SVG Donut Chart -->
+            <svg width="130" height="130" viewBox="0 0 42 42" style="transform: rotate(-90deg); flex-shrink: 0;">
+              <!-- Track -->
+              <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--n-100)" stroke-width="4.5"/>
+              <!-- Optimized (68.2%) -> stroke-dasharray="68.2 31.8" offset="0" -->
+              <circle cx="21" cy="21" r="15.915" fill="none" stroke="#2563EB" stroke-width="4.5" stroke-dasharray="68.2 31.8" stroke-dashoffset="0"/>
+              <!-- Underloaded (22.3%) -> stroke-dasharray="22.3 77.7" offset="-68.2" -->
+              <circle cx="21" cy="21" r="15.915" fill="none" stroke="#06B6D4" stroke-width="4.5" stroke-dasharray="22.3 77.7" stroke-dashoffset="-68.2"/>
+              <!-- Overloaded (9.5%) -> stroke-dasharray="9.5 90.5" offset="-90.5" -->
+              <circle cx="21" cy="21" r="15.915" fill="none" stroke="#EF4444" stroke-width="4.5" stroke-dasharray="9.5 90.5" stroke-dashoffset="-90.5"/>
+            </svg>
+            
+            <div class="col gap-2" style="flex: 1; min-width: 0;">
+              <div class="row gap-2" style="justify-content: space-between; font-size: 13px;">
+                <span class="row gap-2 t-body-sm strong" style="font-size: 12px; white-space: nowrap;">
+                  <span style="width: 10px; height: 10px; border-radius: 2px; background: #2563EB; display: inline-block;"></span>
+                  Tải tối ưu
+                </span>
+                <span class="tnum strong" style="white-space: nowrap;">180 ng. (68%)</span>
+              </div>
+              <div class="row gap-2" style="justify-content: space-between; font-size: 13px;">
+                <span class="row gap-2 t-body-sm strong" style="font-size: 12px; white-space: nowrap;">
+                  <span style="width: 10px; height: 10px; border-radius: 2px; background: #06B6D4; display: inline-block;"></span>
+                  Dưới tải
+                </span>
+                <span class="tnum strong" style="white-space: nowrap;">59 ng. (22%)</span>
+              </div>
+              <div class="row gap-2" style="justify-content: space-between; font-size: 13px;">
+                <span class="row gap-2 t-body-sm strong" style="font-size: 12px; white-space: nowrap;">
+                  <span style="width: 10px; height: 10px; border-radius: 2px; background: #EF4444; display: inline-block;"></span>
+                  Quá tải
+                </span>
+                <span class="tnum strong" style="white-space: nowrap;">25 ng. (10%)</span>
+              </div>
+            </div>
+          </div>
+          
+          <div style="background: var(--bg-sunken); padding: var(--space-3); border-radius: var(--r-md); border: 1px solid var(--border-default);">
+            <div class="t-body-sm strong text-primary" style="color: var(--ptsc-navy-700)">Đề xuất cân bằng tải</div>
+            <div class="muted t-body-sm" style="margin-top: 4px; font-size: 11px; line-height: 1.4;">
+              Đề xuất luân chuyển công việc từ <strong>25 cá nhân quá tải</strong> sang nhóm <strong>59 cá nhân đang dưới tải</strong> cùng tổ để tối ưu hóa hiệu suất phòng ban.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW WEEKLY TREND WORKLOAD CHART: Line Chart -->
+      <div class="card" style="padding: var(--space-5); margin-top: var(--space-6);">
+        <div class="card-header" style="margin-bottom: var(--space-4)">
+          <div>
+            <div class="card-title">Xu hướng tải công việc theo tuần</div>
+            <div class="card-sub">Thống kê trung bình toàn bộ 10 tổ chuyên môn &amp; Dự báo 4 tuần kế tiếp</div>
+          </div>
+          <div class="row gap-3 t-body-sm muted">
+            <span class="row gap-2"><span style="width:12px; height:2.5px; background: #2563EB; display:inline-block; border-radius:1px"></span>Tải trung bình (%)</span>
+            <span class="row gap-2"><span style="width:12px; height:2.5px; background: #EF4444; display:inline-block; border-radius:1px; border-top:1.5px dashed #EF4444"></span>Dự báo quá tải</span>
+          </div>
+        </div>
+        
+        <!-- SVG Line/Area Chart -->
+        <svg viewBox="0 0 1000 200" style="width: 100%; height: 160px; display: block; overflow: visible;">
+          <defs>
+            <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563EB" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0.00"/>
+            </linearGradient>
+          </defs>
+          
+          <line x1="40" y1="170" x2="980" y2="170" stroke="var(--border-default)" stroke-width="1"/>
+          
+          <line x1="40" y1="120" x2="980" y2="120" stroke="var(--border-default)" stroke-width="0.5" stroke-dasharray="2 2"/>
+          <text x="15" y="124" fill="var(--fg-muted)" style="font-size: 11px; font-family: var(--font-body);">50%</text>
+          
+          <line x1="40" y1="70" x2="980" y2="70" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="15" y="74" fill="var(--fg-strong)" style="font-size: 11px; font-family: var(--font-body); font-weight: bold;">100%</text>
+          
+          <line x1="40" y1="20" x2="980" y2="20" stroke="var(--status-over)" stroke-width="0.5" stroke-dasharray="2 2"/>
+          <text x="15" y="24" fill="var(--status-over)" style="font-size: 11px; font-family: var(--font-body);">150%</text>
+
+          <g>
+            <text x="40" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 14</text>
+            <text x="125" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 15</text>
+            <text x="210" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 16</text>
+            <text x="295" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 17</text>
+            <text x="380" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 18</text>
+            <text x="465" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 19</text>
+            <text x="550" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 20</text>
+            <text x="635" y="190" fill="var(--fg-muted)" style="font-size: 11px; text-anchor: middle;">Tuần 21</text>
+            <text x="720" y="190" fill="var(--fg-strong)" style="font-size: 11px; text-anchor: middle; font-weight: bold;">Tuần 22 (Hiện tại)</text>
+            <text x="805" y="190" fill="#991B1B" style="font-size: 11px; text-anchor: middle;">Tuần 23 *</text>
+            <text x="890" y="190" fill="#991B1B" style="font-size: 11px; text-anchor: middle;">Tuần 24 *</text>
+            <text x="975" y="190" fill="#991B1B" style="font-size: 11px; text-anchor: middle;">Tuần 25 *</text>
+            
+            <line x1="720" y1="10" x2="720" y2="170" stroke="var(--ptsc-navy-700)" stroke-width="1.5"/>
+          </g>
+          
+          <path d="M40,88 L125,85 L210,82 L295,78 L380,80 L465,79 L550,76 L635,77 L720,79 L805,72 L890,58 L975,62 L975,170 L40,170 Z" fill="url(#area-grad)"/>
+          
+          <path d="M40,88 L125,85 L210,82 L295,78 L380,80 L465,79 L550,76 L635,77 L720,79" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          
+          <path d="M720,79 L805,72 L890,58 L975,62" fill="none" stroke="#EF4444" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" stroke-linejoin="round"/>
+          
+          <g>
+            <circle cx="40" cy="88" r="4" fill="#2563EB"/>
+            <circle cx="125" cy="85" r="4" fill="#2563EB"/>
+            <circle cx="210" cy="82" r="4" fill="#2563EB"/>
+            <circle cx="295" cy="78" r="4" fill="#2563EB"/>
+            <circle cx="380" cy="80" r="4" fill="#2563EB"/>
+            <circle cx="465" cy="79" r="4" fill="#2563EB"/>
+            <circle cx="550" cy="76" r="4" fill="#2563EB"/>
+            <circle cx="635" cy="77" r="4" fill="#2563EB"/>
+            
+            <circle cx="720" cy="79" r="6" fill="#2563EB" stroke="#fff" stroke-width="2"/>
+            <text x="720" y="65" fill="#2563EB" style="font-size: 12px; font-weight: bold; text-anchor: middle;">91%</text>
+            
+            <circle cx="805" cy="72" r="4" fill="#EF4444"/>
+            <circle cx="890" cy="58" r="5" fill="#EF4444"/>
+            <text x="890" y="44" fill="#EF4444" style="font-size: 11px; font-weight: bold; text-anchor: middle;">112% *</text>
+            <circle cx="975" cy="62" r="4" fill="#EF4444"/>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderDepartment() {
+    const teams = activeDept.teams || [];
+    const allPeople = teams.flatMap(t => (t.people_ || []).map(p => ({...p, team: t.short || t.name})));
+    
+    if (!allPeople.length) {
+      return `<div class="card" style="padding: var(--space-8); text-align:center">
+        <div class="t-h3" style="color:var(--fg-muted)">Chưa có dữ liệu chi tiết cá nhân cho phòng ban này.</div>
+      </div>`;
+    }
+
+    const items = applyFilter(allPeople).map(p => ({
+      id: p.id || p.name, name: p.name, pct: p.pct, people: 1, over: 0, under: 0,
+      tasks: Math.max(2, Math.round(p.pct / 18)),
+      sub: p.team,
+      role: p.role
+    }));
+
+    const titleSuffix = 'theo cá nhân';
+    const subText = `${items.length} người trong phòng · click cột hoặc click hàng để mở Workload`;
+
+    // Calculate dynamic stats for the selected department
+    const totalPeople = activeDept.people || 0;
+    const overCount = activeDept.over || 0;
+    const underCount = activeDept.under || 0;
+    const okCount = Math.max(0, totalPeople - overCount - underCount);
+
+    const okPct = totalPeople ? Math.round((okCount / totalPeople) * 100) : 0;
+    const underPct = totalPeople ? Math.round((underCount / totalPeople) * 100) : 0;
+    const overPct = totalPeople ? (100 - okPct - underPct) : 0;
+
+    // Dynamic advice
+    let adviceTitle = "Tình trạng phòng ban";
+    let adviceContent = "";
+    if (overCount > 0 && underCount > 0) {
+      adviceTitle = "Cân bằng tải khuyên dùng";
+      adviceContent = `Phát hiện <strong>${overCount} cá nhân quá tải</strong> và <strong>${underCount} cá nhân đang dưới tải</strong> trong ${activeDept.name}. Khuyến nghị điều chuyển bớt các tác vụ thiết kế/kỹ thuật đang trễ hạn sang nhóm ít việc hơn để tối ưu hóa hiệu suất phòng ban.`;
+    } else if (overCount > 0) {
+      adviceTitle = "Khuyến nghị bổ sung nguồn lực";
+      adviceContent = `Có <strong>${overCount} cá nhân đang quá tải</strong> nhưng không có nhân sự rảnh rỗi trong ${activeDept.name}. Cân nhắc phân bổ thêm nhân sự từ các tổ chuyên môn khác hoặc điều phối giãn tiến độ dự án.`;
+    } else if (underCount > 0) {
+      adviceTitle = "Tối ưu hóa nguồn lực trống";
+      adviceContent = `Có <strong>${underCount} nhân sự đang dưới tải</strong> trong ${activeDept.name} (tải dưới 70%). Cần chủ động phân bổ thêm dự án mới hoặc giao các công tác đào tạo chuyên môn để tận dụng tối đa năng lực hiện tại.`;
+    } else {
+      adviceTitle = "Năng lực vận hành ổn định";
+      adviceContent = `Tất cả nhân sự trong ${activeDept.name} đều vận hành ở mức tải tối ưu (70% - 110%). Tiếp tục duy trì phân bổ công việc như hiện tại để đảm bảo sự ổn định của phòng ban.`;
+    }
+
+    return `
+      <div class="dashboard-grid">
+        <!-- CỘT TRÁI: Biểu đồ hoặc Danh sách -->
+        <div class="card" style="padding: var(--space-5)">
+          <div class="card-header" style="margin-bottom: var(--space-2); gap: var(--space-3); flex-wrap: wrap">
+            <div>
+              <div class="card-title">% Tải theo cá nhân — ${activeDept.name}</div>
+              <div class="card-sub">${subText}</div>
+            </div>
+            <div class="row gap-3" style="align-items: center; flex-wrap: wrap">
+              <div class="view-mode" role="group" aria-label="Chế độ xem">
+                <button data-vm="list" class="${deptView === 'list' ? 'is-active' : ''}">Danh sách</button>
+                <button data-vm="chart" class="${deptView === 'chart' ? 'is-active' : ''}">Biểu đồ</button>
+              </div>
+              <div class="legend-row">
+                <span><span class="legend-swatch swatch-ok"></span>Ổn định</span>
+                <span><span class="legend-swatch swatch-under"></span>Dưới tải</span>
+                <span><span class="legend-swatch swatch-over"></span>Quá tải</span>
+              </div>
+            </div>
+          </div>
+          ${deptView === 'chart' ? renderVChart(items, { mode: 'person' }) : renderPersonnelList(items)}
+          <div class="muted t-body-sm" style="text-align:center; margin-top: var(--space-3)">
+            ${deptView === 'chart' ? `Hiển thị ${items.length} cá nhân · Click cột để mở Workload` : `Hiển thị ${items.length} nhân sự · Click hàng hoặc dùng ô tìm kiếm để lọc`}
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: Các widget đồng bộ -->
+        <div class="card" style="padding: var(--space-5); display: flex; flex-direction: column; justify-content: space-between; min-height: 480px;">
+          <div class="card-header" style="margin-bottom: 0">
+            <div>
+              <div class="card-title">Sức khỏe tải lượng</div>
+              <div class="card-sub">Tổng quan sức tải trung bình &amp; phân bổ cơ cấu</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-4); margin: var(--space-4) 0;">
+            <!-- Circle Radial Gauge -->
+            <div class="row gap-4" style="align-items: center; justify-content: center; background: var(--bg-sunken); padding: var(--space-4); border-radius: var(--r-md); border: 1px solid var(--border-default);">
+              <svg width="90" height="90" viewBox="0 0 42 42" style="transform: rotate(-90deg); flex-shrink: 0;">
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--n-100)" stroke-width="4.5"/>
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="${activeDept.pct > 110 ? '#EF4444' : activeDept.pct < 70 ? '#06B6D4' : '#2563EB'}" stroke-width="4.5" stroke-dasharray="${Math.min(100, activeDept.pct)} ${Math.max(0, 100 - activeDept.pct)}" stroke-dashoffset="0"/>
+              </svg>
+              
+              <div class="col" style="flex: 1;">
+                <div style="font-size: var(--fs-12); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--fg-muted); font-weight: var(--fw-semibold);">Tải trung bình</div>
+                <div style="font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-32); line-height: 1; color: var(--fg-strong); margin-top: 4px;">
+                  ${activeDept.pct}%
+                </div>
+                <div class="t-body-sm" style="color: ${activeDept.pct > 110 ? 'var(--status-over)' : activeDept.pct < 70 ? '#0891B2' : '#1D4ED8'}; font-weight: var(--fw-semibold); margin-top: 4px;">
+                  ${activeDept.pct > 110 ? 'Vượt ngưỡng tải' : activeDept.pct < 70 ? 'Dưới ngưỡng tải' : 'Vận hành tối ưu'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Segmented horizontal bar ratio -->
+            <div class="col gap-2" style="margin-top: 6px;">
+              <div class="t-body-sm strong">Cơ cấu sức tải phòng ban (${totalPeople} người)</div>
+              
+              <div class="row" style="height: 10px; border-radius: var(--r-pill); overflow: hidden; background: var(--n-150); width: 100%; margin-top: 4px; display: flex;">
+                ${okCount ? `<div style="width: ${okPct}%; background: #2563EB;" title="Tối ưu: ${okCount} người"></div>` : ''}
+                ${underCount ? `<div style="width: ${underPct}%; background: #06B6D4;" title="Dưới tải: ${underCount} người"></div>` : ''}
+                ${overCount ? `<div style="width: ${overPct}%; background: #EF4444;" title="Quá tải: ${overCount} người"></div>` : ''}
+              </div>
+
+              <!-- Detailed legend counts -->
+              <div class="col gap-1" style="margin-top: var(--space-2);">
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2563EB; display:inline-block"></span>Tối ưu:</span>
+                  <span class="strong text-secondary">${okCount} nhân sự (${okPct}%)</span>
+                </div>
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #06B6D4; display:inline-block"></span>Dưới tải:</span>
+                  <span class="strong text-secondary">${underCount} nhân sự (${underPct}%)</span>
+                </div>
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444; display:inline-block"></span>Quá tải:</span>
+                  <span class="strong text-secondary">${overCount} nhân sự (${overPct}%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic recommendation block -->
+          <div style="background: var(--bg-sunken); padding: var(--space-3); border-radius: var(--r-md); border: 1px solid var(--border-default); margin-top: var(--space-2);">
+            <div class="t-body-sm strong" style="color: var(--ptsc-navy-700); display: flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--ptsc-navy-600)">
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+                <circle cx="12" cy="12" r="10" />
+              </svg>
+              ${adviceTitle}
+            </div>
+            <div class="muted t-body-sm" style="margin-top: 4px; font-size: 11.5px; line-height: 1.45;">
+              ${adviceContent}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTeam() {
+    const people = (activeTeam.people_ || []);
+    if (!people.length) {
+      return `<div class="card" style="padding: var(--space-8); text-align:center">
+        <div class="t-h3" style="color:var(--fg-muted)">Chưa có dữ liệu chi tiết cá nhân cho tổ này.</div>
+        <div class="muted mt-2 t-body-sm">Trong production, các cá nhân của tổ sẽ liệt kê tại đây dạng biểu đồ cột với link tới M1.</div>
+      </div>`;
+    }
+    const items = applyFilter(people).map(p => ({
+      id: p.id || p.name, name: p.name, pct: p.pct, people: 1, over: 0, under: 0,
+      tasks: Math.max(2, Math.round(p.pct / 18)),
+      sub: activeTeam.short || activeTeam.name,
+      role: p.role
+    }));
+
+    // Calculate dynamic stats for the selected team
+    const totalPeople = people.length;
+    let overCount = 0;
+    let underCount = 0;
+    let okCount = 0;
+
+    people.forEach(p => {
+      if (p.pct > 110) overCount++;
+      else if (p.pct < 70) underCount++;
+      else okCount++;
+    });
+
+    const okPct = totalPeople ? Math.round((okCount / totalPeople) * 100) : 0;
+    const underPct = totalPeople ? Math.round((underCount / totalPeople) * 100) : 0;
+    const overPct = totalPeople ? (100 - okPct - underPct) : 0;
+
+    // Average workload percentage of the team
+    const avgPct = activeTeam.pct || (totalPeople ? Math.round(people.reduce((s, p) => s + p.pct, 0) / totalPeople) : 0);
+
+    // Dynamic advice
+    let adviceTitle = "Tình trạng tổ đội";
+    let adviceContent = "";
+    if (overCount > 0 && underCount > 0) {
+      adviceTitle = "Cân bằng tải khuyên dùng";
+      adviceContent = `Phát hiện <strong>${overCount} thành viên quá tải</strong> và <strong>${underCount} thành viên dưới tải</strong> trong ${activeTeam.name}. Đề xuất phân phối lại các nhiệm vụ trong tổ để giảm tải cho nhóm đang quá sức.`;
+    } else if (overCount > 0) {
+      adviceTitle = "Cảnh báo quá tải tổ đội";
+      adviceContent = `Tổ đội có <strong>${overCount} thành viên quá tải</strong>. Quản lý nên cân nhắc bổ sung nguồn lực hoặc đàm phán kéo dài thời hạn hoàn thành các dự án hiện tại để tránh kiệt sức.`;
+    } else if (underCount > 0) {
+      adviceTitle = "Cơ hội nâng cao hiệu suất";
+      adviceContent = `Tổ đội có <strong>${underCount} thành viên rảnh việc</strong>. Hãy chủ động phân công thêm các công việc hoặc chương trình đào tạo kỹ năng để nâng cao trình độ chuyên môn của tổ.`;
+    } else {
+      adviceTitle = "Đội ngũ hoạt động tối ưu";
+      adviceContent = `Tất cả nhân sự trong ${activeTeam.name} đang vận hành ở mức tải rất lý tưởng (70% - 110%). Xin chúc mừng tổ đội đang có phân bổ công việc cực kỳ cân bằng!`;
+    }
+
+    return `
+      <div class="dashboard-grid">
+        <!-- CỘT TRÁI: Biểu đồ hoặc Danh sách -->
+        <div class="card" style="padding: var(--space-5)">
+          <div class="card-header" style="margin-bottom: var(--space-2); gap: var(--space-3); flex-wrap: wrap">
+            <div>
+              <div class="card-title">% Tải theo cá nhân — ${activeTeam.name}</div>
+              <div class="card-sub">Click cột hoặc click hàng để mở trang Workload cá nhân của người đó</div>
+            </div>
+            <div class="row gap-3" style="align-items: center; flex-wrap: wrap">
+              <div class="view-mode" role="group" aria-label="Chế độ xem">
+                <button data-tv="list" class="${teamView === 'list' ? 'is-active' : ''}">Danh sách</button>
+                <button data-tv="chart" class="${teamView === 'chart' ? 'is-active' : ''}">Biểu đồ</button>
+              </div>
+              <div class="legend-row">
+                <span><span class="legend-swatch swatch-ok"></span>Ổn định</span>
+                <span><span class="legend-swatch swatch-under"></span>Dưới tải</span>
+                <span><span class="legend-swatch swatch-over"></span>Quá tải</span>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-back="department">← Tổ khác trong ${activeDept.name}</button>
+            </div>
+          </div>
+          ${teamView === 'chart' ? renderVChart(items, { mode: 'person' }) : renderPersonnelList(items)}
+          <div class="muted t-body-sm" style="text-align:center; margin-top: var(--space-3)">
+            ${teamView === 'chart' ? `Hiển thị ${items.length} cá nhân · Click cột để mở Workload` : `Hiển thị ${items.length} nhân sự · Click hàng hoặc dùng ô tìm kiếm để lọc`}
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: Các widget đồng bộ -->
+        <div class="card" style="padding: var(--space-5); display: flex; flex-direction: column; justify-content: space-between; min-height: 480px;">
+          <div class="card-header" style="margin-bottom: 0">
+            <div>
+              <div class="card-title">Sức khỏe tải lượng</div>
+              <div class="card-sub">Tổng quan năng lực &amp; cơ cấu nhân sự trong tổ</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-4); margin: var(--space-4) 0;">
+            <!-- Circle Radial Gauge -->
+            <div class="row gap-4" style="align-items: center; justify-content: center; background: var(--bg-sunken); padding: var(--space-4); border-radius: var(--r-md); border: 1px solid var(--border-default);">
+              <svg width="90" height="90" viewBox="0 0 42 42" style="transform: rotate(-90deg); flex-shrink: 0;">
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--n-100)" stroke-width="4.5"/>
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="${avgPct > 110 ? '#EF4444' : avgPct < 70 ? '#06B6D4' : '#2563EB'}" stroke-width="4.5" stroke-dasharray="${Math.min(100, avgPct)} ${Math.max(0, 100 - avgPct)}" stroke-dashoffset="0"/>
+              </svg>
+              
+              <div class="col" style="flex: 1;">
+                <div style="font-size: var(--fs-12); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--fg-muted); font-weight: var(--fw-semibold);">Tải trung bình tổ</div>
+                <div style="font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-32); line-height: 1; color: var(--fg-strong); margin-top: 4px;">
+                  ${avgPct}%
+                </div>
+                <div class="t-body-sm" style="color: ${avgPct > 110 ? 'var(--status-over)' : avgPct < 70 ? '#0891B2' : '#1D4ED8'}; font-weight: var(--fw-semibold); margin-top: 4px;">
+                  ${avgPct > 110 ? 'Vượt ngưỡng tải' : avgPct < 70 ? 'Dưới ngưỡng tải' : 'Vận hành tối ưu'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Segmented horizontal bar ratio -->
+            <div class="col gap-2" style="margin-top: 6px;">
+              <div class="t-body-sm strong">Cơ cấu sức tải tổ đội (${totalPeople} người)</div>
+              
+              <div class="row" style="height: 10px; border-radius: var(--r-pill); overflow: hidden; background: var(--n-150); width: 100%; margin-top: 4px; display: flex;">
+                ${okCount ? `<div style="width: ${okPct}%; background: #2563EB;" title="Tối ưu: ${okCount} người"></div>` : ''}
+                ${underCount ? `<div style="width: ${underPct}%; background: #06B6D4;" title="Dưới tải: ${underCount} người"></div>` : ''}
+                ${overCount ? `<div style="width: ${overPct}%; background: #EF4444;" title="Quá tải: ${overCount} người"></div>` : ''}
+              </div>
+
+              <!-- Detailed legend counts -->
+              <div class="col gap-1" style="margin-top: var(--space-2);">
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2563EB; display:inline-block"></span>Tối ưu:</span>
+                  <span class="strong text-secondary">${okCount} nhân sự (${okPct}%)</span>
+                </div>
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #06B6D4; display:inline-block"></span>Dưới tải:</span>
+                  <span class="strong text-secondary">${underCount} nhân sự (${underPct}%)</span>
+                </div>
+                <div class="row justify-between t-body-sm" style="font-size: 12px;">
+                  <span class="row gap-2" style="align-items: center;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444; display:inline-block"></span>Quá tải:</span>
+                  <span class="strong text-secondary">${overCount} nhân sự (${overPct}%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic recommendation block -->
+          <div style="background: var(--bg-sunken); padding: var(--space-3); border-radius: var(--r-md); border: 1px solid var(--border-default); margin-top: var(--space-2);">
+            <div class="t-body-sm strong" style="color: var(--ptsc-navy-700); display: flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--ptsc-navy-600)">
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+                <circle cx="12" cy="12" r="10" />
+              </svg>
+              ${adviceTitle}
+            </div>
+            <div class="muted t-body-sm" style="margin-top: 4px; font-size: 11.5px; line-height: 1.45;">
+              ${adviceContent}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireBars() {
+    // Sync horizontal scroll between bars row and labels strip (person mode)
+    const plot = document.querySelector('.vchart-plot');
+    const labels = document.querySelector('.vchart-labels');
+    if (plot && labels) {
+      let syncing = false;
+      plot.addEventListener('scroll', () => {
+        if (syncing) { syncing = false; return; }
+        syncing = true;
+        labels.scrollLeft = plot.scrollLeft;
+      });
+      labels.addEventListener('scroll', () => {
+        if (syncing) { syncing = false; return; }
+        syncing = true;
+        plot.scrollLeft = labels.scrollLeft;
+      });
+    }
+
+    // dept-tabs
+    document.querySelectorAll('.dept-tab').forEach(t => {
+      if (t.classList.contains('placeholder')) return;
+      t.addEventListener('click', () => {
+        const did = t.dataset.dept;
+        if (did === 'company') navTo('company');
+        else {
+          const d = data.departments.find(x => x.id === did);
+          if (d) navTo('department', d);
+        }
+      });
+    });
+    // view-mode toggle (department level)
+    document.querySelectorAll('.view-mode button[data-vm]').forEach(b => {
+      b.addEventListener('click', () => {
+        deptView = b.dataset.vm;
+        render();
+      });
+    });
+    // view-mode toggle (team level)
+    document.querySelectorAll('.view-mode button[data-tv]').forEach(b => {
+      b.addEventListener('click', () => {
+        teamView = b.dataset.tv;
+        render();
+      });
+    });
+    // view-mode toggle (Company level)
+    document.querySelectorAll('.view-mode button[data-cv]').forEach(b => {
+      b.addEventListener('click', () => {
+        companyChartView = b.dataset.cv;
+        render();
+      });
+    });
+    // back buttons
+    document.querySelectorAll('[data-back]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.back === 'company') navTo('company');
+        else navTo('department', activeDept);
+      });
+    });
+    // bar clicks
+    document.querySelectorAll('.vcol').forEach(c => {
+      c.addEventListener('click', () => {
+        const id = c.dataset.id;
+        if (level === 'company') {
+          const d = data.departments.find(x => x.id === id);
+          if (d) navTo('department', d);
+        } else {
+          const matched = window.PTSC_DB.personnel.find(x => x.id === id || x.name === id);
+          if (matched) {
+            localStorage.setItem('PTSC_VIEWED_USER', JSON.stringify(matched));
+          }
+          window.location.href = 'workload-canhan.html';
+        }
+      });
+    });
+
+    // personnel list row clicks
+    document.querySelectorAll('.person-list-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const id = row.dataset.id;
+        const matched = window.PTSC_DB.personnel.find(x => x.id === id || x.name === id);
+        if (matched) {
+          localStorage.setItem('PTSC_VIEWED_USER', JSON.stringify(matched));
+        }
+        window.location.href = 'workload-canhan.html';
+      });
+    });
+
+    // personnel list search
+    const searchInput = document.getElementById('person-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('.person-list-row').forEach(row => {
+          const name = row.querySelector('.name').textContent.toLowerCase();
+          const role = row.querySelector('.person-meta').textContent.toLowerCase();
+          const team = row.children[2].textContent.toLowerCase(); // Sub-team column
+          if (name.includes(query) || role.includes(query) || team.includes(query)) {
+            row.style.setProperty('display', 'grid', 'important');
+          } else {
+            row.style.setProperty('display', 'none', 'important');
+          }
+        });
+      });
+    }
+  }
+
+  function renderTabs() {
+    const tabs = document.getElementById('dept-tabs');
+    if (!tabs) return;
+    const activeId = level === 'company' ? 'company' : activeDept.id;
+    let html = `<button class="dept-tab ${activeId === 'company' ? 'is-active' : ''}" data-dept="company">Phòng Xây lắp Hàng Hải</button>`;
+    data.departments.forEach(d => {
+      const isActive = activeId === d.id;
+      const isOver = d.pct > 110;
+      html += `<button class="dept-tab ${isActive ? 'is-active' : ''}" data-dept="${d.id}">${d.name}<span class="pct ${isOver ? 'is-over' : ''}">${d.pct}%</span></button>`;
+    });
+    tabs.innerHTML = html;
+  }
+
+  function renderSummary() {
+    const totalEl = document.getElementById('total-people');
+    const metaPeopleEl = document.getElementById('meta-people');
+    const overPctEl = document.getElementById('over-pct');
+    const metaOverEl = document.getElementById('meta-over');
+    const topOverLabel = document.getElementById('top-over-label');
+    const topOverName = document.getElementById('top-over-name');
+    const topOverMeta = document.getElementById('top-over-meta');
+    const topUnderLabel = document.getElementById('top-under-label');
+    const topUnderName = document.getElementById('top-under-name');
+    const topUnderMeta = document.getElementById('top-under-meta');
+
+    if (level === 'company') {
+      totalEl.textContent = '264';
+      metaPeopleEl.innerHTML = 'Phân bố trên <strong>10 tổ chuyên môn</strong>';
+      overPctEl.textContent = '9,5';
+      metaOverEl.textContent = '25 / 264 · vượt 110% tải';
+      const sortedOver = [...data.departments].sort((a,b) => b.pct - a.pct);
+      const topOver = sortedOver[0];
+      topOverLabel.textContent = 'Tổ tải cao nhất';
+      topOverName.textContent = topOver.name;
+      topOverMeta.innerHTML = `<strong style="color:var(--status-over)">${topOver.pct}%</strong> tải TB · ${topOver.over}/${topOver.people} người vượt ngưỡng`;
+      const sortedUnder = [...data.departments].sort((a,b) => a.pct - b.pct);
+      const topUnder = sortedUnder[0];
+      topUnderLabel.textContent = 'Tổ ít việc nhất';
+      topUnderName.textContent = topUnder.name;
+      topUnderMeta.innerHTML = `<strong style="color:var(--status-warn)">${topUnder.pct}%</strong> tải TB · có thể bố trí thêm dự án`;
+    } else {
+      const d = activeDept;
+      const teams = d.teams || [];
+      const totalPeople = teams.reduce((s, t) => s + (t.people || 0), 0) || d.people;
+      const totalOver = teams.reduce((s, t) => s + (t.over || 0), 0) || d.over;
+      const overPct = totalPeople ? (totalOver / totalPeople * 100) : 0;
+      totalEl.textContent = totalPeople;
+      metaPeopleEl.innerHTML = `Trong <strong>${d.name}</strong>`;
+      overPctEl.textContent = overPct.toFixed(1).replace('.', ',');
+      metaOverEl.textContent = `${totalOver} / ${totalPeople} · vượt 110% tải`;
+      
+      // Dynamic Individual highlights inside the department
+      const allPeople = teams.flatMap(t => (t.people_ || []));
+      if (allPeople.length) {
+        const sortedPOver = [...allPeople].sort((a,b) => b.pct - a.pct);
+        const topPerson = sortedPOver[0];
+        topOverLabel.textContent = 'Cá nhân tải cao nhất';
+        topOverName.textContent = topPerson.name;
+        topOverName.style.fontSize = "20px";
+        topOverMeta.innerHTML = `<strong style="color:var(--status-over)">${topPerson.pct}%</strong> tải · ${topPerson.role}`;
+
+        const sortedPUnder = [...allPeople].sort((a,b) => a.pct - b.pct);
+        const lowPerson = sortedPUnder[0];
+        topUnderLabel.textContent = 'Cá nhân ít việc nhất';
+        topUnderName.textContent = lowPerson.name;
+        topUnderName.style.fontSize = "20px";
+        topUnderMeta.innerHTML = `<strong style="color:var(--status-warn)">${lowPerson.pct}%</strong> tải · ${lowPerson.role}`;
+      }
+    }
+
+    document.getElementById('page-sub').textContent =
+      level === 'company' ? 'Phòng Xây Lắp Hàng Hải · 269 nhân sự · 11 tổ chuyên môn'
+      : level === 'department' ? `${activeDept.name} · ${activeDept.people} người · ${activeDept.teams ? activeDept.teams.length + ' tổ' : ''}`
+      : `${activeTeam.name} · ${activeTeam.people} người`;
+  }
+
+  function updateFilterCounts() {
+    let over = 0;
+    let under = 0;
+
+    if (level === 'company') {
+      // Sum over/under of all departments
+      data.departments.forEach(d => {
+        over += d.over || 0;
+        under += d.under || 0;
+      });
+    } else if (level === 'department') {
+      // Sum over/under of current active department
+      if (activeDept) {
+        over = activeDept.over || 0;
+        under = activeDept.under || 0;
+      }
+    } else if (level === 'team') {
+      // Sum over/under of individuals in the active team
+      if (activeTeam) {
+        const people = activeTeam.people_ || [];
+        people.forEach(p => {
+          if (p.pct > 110) over++;
+          else if (p.pct < 70) under++;
+        });
+      }
+    }
+
+    const overCountEl = document.querySelector('.filter-pills button[data-f="over"] .count');
+    const underCountEl = document.querySelector('.filter-pills button[data-f="under"] .count');
+    if (overCountEl) overCountEl.textContent = over;
+    if (underCountEl) underCountEl.textContent = under;
+  }
+
+  function render() {
+    renderTabs();
+    renderSummary();
+    updateFilterCounts();
+    const view = document.getElementById('level-view');
+    view.classList.remove('level-view');
+    void view.offsetWidth;
+    view.classList.add('level-view');
+
+    if (level === 'company') view.innerHTML = renderCompany();
+    else if (level === 'department') view.innerHTML = renderDepartment();
+    else view.innerHTML = renderTeam();
+    wireBars();
+  }
+
+  // ─── View state ──────────────────────────────────────────────────────────
+  let level = 'company'; // company | department | team
+  
+  // Handle redirect from global search
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const activeGroup = localStorage.getItem('PTSC_ACTIVE_GROUP');
+      if (activeGroup) {
+        localStorage.removeItem('PTSC_ACTIVE_GROUP');
+        const dept = data.departments.find(d => d.id === activeGroup);
+        if (dept) {
+          navTo('department', dept);
+        }
+      }
+    } catch(e) {}
+  });
+  let activeDept = null;
+  let activeTeam = null;
+  let filter = 'all';
+  let deptView = 'list'; // chart | list — only used at department level
+  let teamView = 'chart'; // chart | list — only used at team level
+  let companyChartView = 'bar'; // bar | radar | risk
+
+  function setFilter(f) { filter = f; render(); }
+  document.querySelectorAll('.filter-pill').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      setFilter(b.dataset.f);
+    });
+  });
+  document.querySelectorAll('.period-switch button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.period-switch button').forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+    });
+  });
+
+  function navTo(newLevel, dept, team) {
+    level = newLevel; activeDept = dept || null; activeTeam = team || null;
+    // reset to "Danh sách" each time we enter a department
+    if (newLevel === 'department') deptView = 'list';
+    if (newLevel === 'team') teamView = 'chart';
+    if (newLevel === 'company') companyChartView = 'bar';
+    render();
+  }
+
+  function filterItems(items, getPct) {
+    if (filter === 'all') return items;
+    if (filter === 'over') return items.filter(i => getPct(i) > 110);
+    if (filter === 'under') return items.filter(i => getPct(i) < 70);
+    return items;
+  }
+
+  render();
+</script>
+</body>
+</html>
